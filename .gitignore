@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+_test.html
+
+feed/config.json
+feed/.token

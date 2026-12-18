@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nobody's coming</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications"]}</script>
+<meta name="claude:search" content="Nobody's coming is an isometric science-fiction base where every structure is one CloudWatch alarm and burns while the alarm fires. A command centre queues open Sentry issues as crates, also listed below the map. With a local feed it follows live alarm states, traffic and deploys, replays the last 24 hours, and shows two big screens for site status; without it, click a structure to light or put out a fire. A playful monitoring dashboard drawn like an old real-time strategy game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chakra+Petch:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: status bar on top, steel-framed map, unit card with commands below */
+  --void:#0b0f13;
+  --panel:#161c22;
+  --edge:#33404c;
+  --hi:#f2b441;
+  --ink:#e6ecf1;
+  --dim:#9fb0be;
+  --ember:#ff9a4d;
+  --display:'Chakra Petch','Eurostile','Segoe UI',Arial,sans-serif;
+  --body:'Atkinson Hyperlegible','Segoe UI',Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{background:var(--void);color:var(--ink);font-family:var(--body);line-height:1.5;}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:12px;}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(26px,4.5vw,36px);line-height:1.1;margin:0;color:var(--hi);letter-spacing:.06em;text-transform:uppercase;}
+.res{display:flex;flex-wrap:wrap;gap:6px 8px;list-style:none;margin:0;padding:0;}
+.res li{background:var(--panel);border:1px solid var(--edge);border-radius:3px;padding:4px 10px;font-size:14px;color:var(--dim);display:flex;align-items:center;gap:7px;}
+.res b{color:var(--ink);font-variant-numeric:tabular-nums;}
+.gem{width:9px;height:9px;display:inline-block;flex:none;}
+.map{background:radial-gradient(ellipse at 50% 45%,#1b232c 0%,#0b0f13 72%);border:2px solid #4a5a68;border-radius:4px;padding:6px;box-shadow:0 0 0 4px #1b232b;margin:4px;}
+canvas#city{display:block;width:100%;height:auto;cursor:pointer;}
+.card{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:var(--panel);border:1px solid var(--edge);border-radius:4px;padding:10px 14px;}
+#portrait{width:96px;height:96px;background:#0e1318;border:2px solid #4a5a68;border-radius:3px;flex:none;}
+.who{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.who strong{font-family:var(--display);font-size:18px;color:var(--hi);overflow-wrap:anywhere;letter-spacing:.03em;}
+.who span{color:var(--dim);font-size:14px;}
+.who #ustate{color:var(--ink);white-space:pre-line;}
+.who #ulinks a{display:block;color:var(--hi);font-size:14px;}
+.lone{border-left:4px solid #ff499e;background:rgba(255,73,158,.12);color:var(--ink);padding:8px 12px;margin:0 0 10px;font-size:15px;}
+#notify{margin-top:8px;}
+#notify[hidden]{display:none;}
+#tokform{margin-top:8px;}
+#tokform[hidden]{display:none;}
+.cmd{display:flex;flex-wrap:wrap;gap:8px;}
+button{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:#222c35;border:1px solid var(--hi);border-radius:3px;padding:9px 14px;cursor:pointer;}
+button:hover{background:#2d3944;}
+button:focus-visible{outline:2px solid var(--ember);outline-offset:2px;}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin:0;padding:0;font-size:14px;color:var(--dim);}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;}
+.replay{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--panel);border:1px solid var(--edge);border-radius:4px;padding:8px 14px;font-size:14px;color:var(--dim);}
+.replay input{flex:1 1 240px;accent-color:var(--hi);}
+.replay output{color:var(--ink);min-width:17ch;font-variant-numeric:tabular-nums;}
+.replay[hidden],.cmd button[hidden]{display:none;}
+.queue h2{font-family:var(--display);font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:var(--hi);margin:0;}
+.queue button{margin-top:8px;}
+.queue ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;}
+.queue li{display:grid;grid-template-columns:9px minmax(7ch,auto) minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 10px;background:var(--panel);border:1px solid var(--edge);border-radius:3px;font-size:14px;}
+.queue .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.queue .m{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.queue a,.cmd a{color:var(--hi);}
+.cmd a{align-self:center;font-size:14px;}
+.sub{color:var(--dim);margin:0;max-width:75ch;font-size:14px;}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Nobody's coming</h1>
+    <ul class="res" id="res" aria-live="polite" aria-label="Base status"></ul>
+  </div>
+  <div class="lone" id="lone" role="alert" hidden><span id="lonetext"></span> <button id="loneok" type="button">Dismiss</button></div>
+  <div class="map">
+    <canvas id="city" width="1160" height="752" role="img" aria-label="Isometric science-fiction base with six districts: garrison, clock quarter, vaults, depot, city gate and workshops. Workers, trucks and visitors move along its roads. A separate platform holds the command centre, where open Sentry issues queue as crates; the same issues are listed below the map. Two large screens in the bottom corners show whether the app and the portal are up; the same status is written under the map. A wall surrounds the base, and monsters outside it show how much web traffic the firewall blocked; that number is also written under the map."></canvas>
+  </div>
+  <p class="sub" id="feednote"></p>
+  <form id="tokform" hidden><label for="tok">Access token for this feed</label> <input id="tok" type="password" autocomplete="off" required> <button type="submit">Use it</button></form>
+  <p class="sub" id="sites"></p>
+  <p class="sub" id="wafnote"></p>
+  <button id="notify" type="button" hidden></button>
+  <div class="replay" id="replay" hidden>
+    <label for="rp">Replay the last 24 hours</label>
+    <input id="rp" type="range" min="-1440" max="0" step="5" value="0">
+    <output id="rpo" for="rp">Now</output>
+    <button id="rpnow" type="button">Back to now</button>
+  </div>
+  <section class="card" aria-label="Selected structure">
+    <canvas id="portrait" width="96" height="96" aria-hidden="true"></canvas>
+    <div class="who">
+      <strong id="uname"></strong>
+      <span id="uline"></span>
+      <span id="ustate"></span>
+      <span id="ulinks"></span>
+    </div>
+    <div class="cmd">
+      <a id="ulink" target="_blank" rel="noopener noreferrer" hidden>Open in Sentry</a>
+      <button id="ignite" type="button">Start a fire</button>
+      <button id="douse" type="button">Put out all fires</button>
+    </div>
+  </section>
+  <section class="queue" aria-labelledby="qh">
+    <h2 id="qh">Sentry queue</h2>
+    <p class="sub" id="qnote"></p>
+    <button id="qask" type="button" hidden>Ask Sentry now</button>
+    <ol id="qlist"></ol>
+  </section>
+  <ul class="legend" aria-label="Panel colours">
+    <li><span class="sw" style="background:#ff5449"></span>Pages OpsGenie</li>
+    <li><span class="sw" style="background:#73fc8a"></span>Posts to Slack</li>
+    <li><span class="sw" style="background:#fdca40"></span>Drives autoscaling only</li>
+    <li><span class="sw" style="background:#ff499e"></span>Notifies nobody</li>
+    <li><span class="sw" style="background:#006480"></span>Landmark, not an alarm</li>
+  </ul>
+  <p class="sub">Every structure is one service or job with all of its production alarms (in the demo, one alarm each), and the colour of its armour panels shows the most urgent place those alarms go. With the live feed, a structure burns while its alarm is in ALARM, goes dark when the alarm has no data, a darker unlit one is a service or queue that no alarm watches, and each district lays itself out from what it really holds (more structures are drawn smaller, fewer larger), and stays sooty if it fired in the last 7 days; a yellow beacon marks an autoscaling alarm doing its job. The wall round the base is the web firewall: the monsters outside it stand for requests it blocked in the last 15 minutes, one more monster each time that number doubles. A technician standing at a fire or a crate is an agent crew from the agent city: grey dot queued, teal working, amber waiting on a person. Workers follow running tasks, trucks and the crates at the depot follow queue depth, and a dropship over the garrison is a deploy. The two screens in the bottom corners show the app and portal homepages, or the error if one is down. Without the feed the map is a demo: click a structure to start or put out a fire. Each crate on the command centre's pad is one unresolved Sentry issue: red if it is escalating or has come back, amber for a new error, blue for other kinds such as slow queries, bigger for more events, with a red ring round the oldest.</p>
+</main>
+<script>
+(function(){
+const cv=document.getElementById('city');
+let ctx=cv.getContext('2d');
+const W=1160,H=752,U=20,V=10,OX=540,OY=176;
+const dpr=Math.min(window.devicePixelRatio||1,2);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+const pc=document.getElementById('portrait'),pctx=pc.getContext('2d');
+pc.width=96*dpr;pc.height=96*dpr;pctx.scale(dpr,dpr);
+const still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BODY="'Atkinson Hyperlegible','Segoe UI',Arial,sans-serif";
+
+function P(x,y,z){return [OX+(x-y)*U,OY+(x+y)*V-(z||0)];}
+function face(pts,c){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=0.75;ctx.stroke();}
+function flat(x,y,w,d,c,z){face([P(x,y,z),P(x+w,y,z),P(x+w,y+d,z),P(x,y+d,z)],c);}
+function prism(x,y,w,d,z,h,c){
+  face([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],c[1]);
+  face([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],c[2]);
+  face([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],c[0]);
+}
+function line(a,b,c,lw){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=c;ctx.lineWidth=lw||1;ctx.stroke();}
+function circle(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();}
+function flame(x,y,w,h,c){ctx.beginPath();ctx.moveTo(x-w/2,y);ctx.quadraticCurveTo(x-w/2,y-h*0.5,x,y-h);ctx.quadraticCurveTo(x+w/2,y-h*0.5,x+w/2,y);ctx.closePath();ctx.fillStyle=c;ctx.fill();}
+
+const STEEL=['#7b8793','#4d5761','#363d45'];
+const ROUTE={pager:'Pages OpsGenie',chat:'Posts to Slack',scale:'Drives autoscaling, notifies nobody',silent:'Has no actions, notifies nobody'};
+
+/* painted art: [left, top, width, height, x of highest point] in map pixels from the footprint centre; written by art/cut.py */
+const SPR=/*SPR*/{"barracks-pager":[-56.6,-75.0,111.8,99.6,33.8],"house-silent":[-37.4,-57.4,76.4,76.1,-0.9],"barracks-chat":[-56.8,-74.6,112.2,99.2,33.8],"barracks-scale":[-56.6,-75.0,111.8,99.6,33.8],"clock":[-32.2,-154.1,63.6,171.9,-0.3],"gate":[-97.4,-88.6,196.4,128.3,-60.2],"gatepost-pager":[-15.8,-80.8,31.4,96.4,-0.1],"house-pager":[-36.8,-56.2,75.7,74.9,-0.6],"keep-pager":[-55.0,-78.2,110.1,102.8,0.8],"mountain":[-20.3,-30.9,45.2,35.3,-1.5],"tower":[-41.7,-119.9,83.7,135.6,4.0],"tree":[-15.3,-32.3,31.2,32.3,-0.1],"warehouse-pager":[-56.6,-62.1,109.5,86.7,-1.7],"warehouse-scale":[-56.6,-62.1,109.5,86.7,-1.7],"workshop-chat":[-47.5,-69.5,96.3,91.2,36.2],"truck-full-se":[-28.2,-38.0,55.1,48.2,-2.5],"worker-se":[-6.5,-21.6,13.7,24.8,0.3],"worker-ne":[-6.3,-21.5,13.4,24.7,0.3],"truck-full-ne":[-30.4,-31.8,55.3,43.9,7.9],"truck-empty-se":[-27.0,-27.1,52.6,37.3,-9.7],"truck-empty-ne":[-26.9,-30.7,51.8,42.8,8.7],"visitor-se":[0.1,-17.2,10.6,20.5,5.7],"visitor-ne":[-4.9,-20.9,11.3,24.1,0.2],"courier-se":[0.2,-21.6,11.3,24.8,6.4],"courier-ne":[-5.8,-22.8,12.2,26.0,-0.2],"tech-se":[3.0,-17.3,8.6,20.5,7.5],"tech-ne":[-3.7,-19.8,10.0,23.0,1.2],"logger-se":[-4.5,-22.6,11.0,25.8,0.6],"logger-ne":[-6.0,-22.4,11.9,25.6,0.0],"guard":[-8.4,-28.6,16.3,31.8,-0.4],"command":[-81.4,-119.4,162.5,154.1,22.6],"crate-error":[-18.6,-25.2,37.6,34.8,-0.4],"crate-warning":[-18.6,-25.1,37.6,34.7,-0.4],"crate-info":[-18.7,-25.1,37.7,34.7,-0.3],"barracks-silent":[-56.6,-75.0,111.8,99.6,34.0],"dropship":[-59.4,-58.1,121.2,83.8,52.1],"gatepost-chat":[-15.5,-81.4,31.3,97.0,0.1],"gatepost-scale":[-15.8,-80.8,31.4,96.4,-0.1],"gatepost-silent":[-15.5,-81.4,30.8,97.0,-0.1],"house-chat":[-37.4,-57.0,76.4,75.7,-1.0],"house-scale":[-36.8,-56.2,75.7,74.9,-0.6],"keep-chat":[-54.5,-80.5,109.5,105.1,2.6],"keep-scale":[-55.0,-78.2,110.1,102.8,0.8],"keep-silent":[-55.0,-78.2,110.1,102.8,0.8],"warehouse-chat":[-56.6,-62.1,109.5,86.7,-1.7],"warehouse-silent":[-56.6,-62.1,109.5,86.7,-1.7],"workshop-pager":[-47.5,-69.5,96.3,91.2,36.2],"workshop-scale":[-47.5,-69.5,96.3,91.2,36.2],"workshop-silent":[-47.5,-69.5,96.3,91.2,36.2],"monster-se":[-11.1,-16.3,21.3,21.7,-1.0],"monster-ne":[-11.5,-16.2,23.3,21.6,1.8]}/*END*/;
+const IMG={};
+function ok(n){const im=IMG[n];return im&&im.complete&&im.naturalWidth?im:null;}
+function spr(name,cx,cy,k,im){const m=SPR[name];im=im||ok(name);if(!m||!im)return;const c=P(cx,cy,0);ctx.drawImage(im,c[0]+m[0]*k,c[1]+m[1]*k,m[2]*k,m[3]*k);}
+
+const T={barracks:{w:3,d:1.8},warehouse:{w:2.6,d:2.2},house:{w:1.8,d:1.8},gatepost:{w:1.5,d:1.5},keep:{w:2.4,d:2.4},workshop:{w:2.2,d:2}};
+const K={barracks:.8,warehouse:.78,house:.88,gatepost:.95,keep:.9,workshop:.9};
+
+const AREAS={
+  ecs:{label:'Garrison',sub:'ECS services',lx:640,ly:66,al:'left',from:[634,72],to:[560,124]},
+  cmd:{label:'Command centre',sub:'Sentry',lx:24,ly:214,al:'left',from:[60,198],to:[100,124]},
+  sched:{label:'Clock quarter',sub:'scheduled jobs',lx:806,ly:140,al:'left',from:[800,150],to:[776,232]},
+  data:{label:'Vaults',sub:'database and search',lx:968,ly:240,al:'left',from:[1010,262],to:[1030,350]},
+  queue:{label:'Depot',sub:'queues',lx:20,ly:438,al:'left',from:[84,422],to:[128,378]},
+  gate:{label:'City gate',sub:'load balancer',lx:404,ly:618,al:'right',from:[410,606],to:[472,548]},
+  shop:{label:'Workshops',sub:'logs and Lambda',lx:906,ly:604,al:'right',from:[800,594],to:[748,564]}
+};
+
+const SPEC=[
+['ecs','barracks',0.7,0.9,'web-cpu-burst','scale'],
+['ecs','barracks',4.5,0.9,'gateway-core-5xx','pager'],
+['ecs','barracks',0.7,4.0,'gateway-signup-issue','pager'],
+['ecs','barracks',4.5,4.0,'sqs-high-worker-oom','pager'],
+['ecs','barracks',0.7,7.1,'sqs-high-worker-memory-pressure','pager'],
+['ecs','barracks',4.5,7.1,'sqs-worker-scaled-up-6h','chat'],
+['sched','house',12.4,1.2,'scheduler-heartbeat-missing','pager'],
+['sched','house',15.4,1.0,'scheduler-oom','pager'],
+['sched','house',18.4,1.2,'scheduled-task-no-success','pager'],
+['sched','house',12.2,4.4,'scheduled-task-renew-missed-today','pager'],
+['sched','house',18.8,4.4,'scheduled-task-failed','silent'],
+['sched','house',12.4,7.6,'scheduler-task-stopped','pager'],
+['sched','house',15.4,7.8,'scheduled-lambda-errors','pager'],
+['sched','house',18.4,7.6,'scheduled-lambda-not-invoked','pager'],
+['data','keep',23.2,0.9,'api-db-high-load','pager'],
+['data','keep',25.2,4.0,'elasticsearch-free-storage','pager'],
+['data','keep',23.2,7.1,'elasticsearch-cluster-red','pager'],
+['queue','warehouse',0.5,12.9,'sqs-worker-queue-depth','scale'],
+['queue','warehouse',3.75,12.9,'sqs-worker-queue-depth-sustained-low','scale'],
+['queue','warehouse',7.0,12.9,'sqs-high-worker-queue-depth','scale'],
+['queue','warehouse',10.25,12.9,'sqs-high-worker-queue-depth-sustained-low','scale'],
+['queue','warehouse',0.5,16.5,'queue-change-rate','pager'],
+['queue','warehouse',3.75,16.5,'high-queue-change-rate','pager'],
+['queue','warehouse',7.0,16.5,'queue-dead-letter','pager'],
+['queue','warehouse',10.25,16.5,'high-queue-dead-letter','pager'],
+['queue','warehouse',0.5,20.1,'sns-queue-dead-letter','pager'],
+['queue','warehouse',3.75,20.1,'sqs-worker-backlog-stuck','pager'],
+['queue','warehouse',7.0,20.1,'sqs-high-worker-backlog-stuck','pager'],
+['gate','gatepost',15.6,13.4,'alb-unhealthy-hosts','pager'],
+['gate','gatepost',19.0,13.4,'alb-target-5xx','pager'],
+['gate','gatepost',15.6,17.2,'alb-elb-5xx','pager'],
+['gate','gatepost',19.0,17.2,'alb-alarm-4','pager'],
+['shop','workshop',23.2,13.2,'log-archive-subscription-failing','chat'],
+['shop','workshop',24.6,16.6,'log-archive-not-delivering','chat'],
+['shop','workshop',23.2,20.0,'lambda-account-concurrency','chat']
+];
+
+let hover=null,pinned=null;
+const B=SPEC.map(function(s,i){
+  const tp=T[s[1]],big=s[4]==='scheduled-task-failed',cx=s[2]+tp.w/2,cy=s[3]+tp.d/2,art=s[1]+'-'+s[5];
+  const m=SPR[art]||[-30,-50,60,60,0],k=K[s[1]],c=P(cx,cy,0);
+  return {area:s[0],type:s[1],x:s[2],y:s[3],cx:cx,cy:cy,x0:cx,y0:cy,k:k,name:s[4],route:s[5],art:art,fire:big,big:big,ph:(i*2.399)%6.283,
+    demo:{name:s[4],route:s[5],art:art,big:big},off:false,live:null,n7:0,
+    box:[c[0]+m[0]*k,c[1]+m[1]*k,m[2]*k,m[3]*k,c[0]+m[4]*k]};
+});
+/* spare structures, hidden in the demo: the live map lays each district out from what it really holds */
+const CAP={ecs:24,sched:30,data:12,queue:48,gate:16,shop:16};
+Object.keys(CAP).forEach(function(a){
+  const own=B.filter(function(b){return b.area===a;}),f=own[0],art=f.type+'-silent';
+  for(let n=own.length;n<CAP[a];n++)B.push({area:a,type:f.type,cx:f.cx,cy:f.cy,x0:f.cx,y0:f.cy,k:f.k,name:'',route:'silent',art:art,fire:false,big:false,ph:(B.length*2.399)%6.283,
+    demo:{name:'',route:'silent',art:art,big:false},spare:true,off:true,live:null,n7:0,box:f.box.slice()});
+});
+pinned=B.filter(function(b){return b.fire;})[0]||B[0];
+function rebox(b){const m=SPR[b.art]||SPR[b.demo.art],k=b.k,c=P(b.cx,b.cy,0);b.box=[c[0]+m[0]*k,c[1]+m[1]*k,m[2]*k,m[3]*k,c[0]+m[4]*k];}
+
+const items=[];
+function add(key,draw,b){const it={key:key,draw:draw,b:b||null};items.push(it);return it;}
+
+B.forEach(function(b){
+  const tp=T[b.type];
+  b.it=add(b.cx+b.cy,function(t){
+    if(b.off)return;
+    if(b===hover||b===pinned){
+      const c=P(b.cx,b.cy,0),rx=(tp.w+tp.d)/2*U*0.72*b.k;
+      ctx.beginPath();ctx.ellipse(c[0],c[1],rx,rx/2,0,0,Math.PI*2);
+      ctx.setLineDash([7,5]);ctx.lineDashOffset=-t*14;ctx.strokeStyle=b===hover?'#fff7c2':'#f2b441';ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
+    }
+    /* live looks: lights out when the alarm has no data, soot on one that fired this week */
+    const art=ok(b.art)?b.art:b.demo.art,wash=b.bare?'#3d454e':b.dark?'#59636e':b.fire?null:b.n7>=3?'#8c8076':b.n7>0?'#c0b4a8':null;
+    spr(art,b.cx,b.cy,b.k,wash?tinted(art,wash):null);
+    if(b.scaling){   /* an autoscaling alarm in ALARM is a scaling signal, not a fire */
+      const q=(t*.8+b.ph)%1;ctx.globalAlpha=1-q;ctx.beginPath();ctx.arc(b.box[4],b.box[1]-4,3+q*12,0,Math.PI*2);ctx.strokeStyle='#fdca40';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
+      circle(b.box[4],b.box[1]-4,3,'#fdca40');
+    }
+    if(b.crew)crewAt(b.cx+tp.w*b.k/2+.6,b.cy+tp.d*b.k/2+.6,b.crew,t,b.ph);
+    if(b.type==='workshop'&&!b.fire){
+      for(let k=0;k<3;k++){const q=(t*.3+k/3+b.ph)%1;ctx.globalAlpha=.5*(1-q);circle(b.box[4]+Math.sin((q+b.ph)*6)*5,b.box[1]-2-q*34,3+q*6,'#aeb6be');}
+      ctx.globalAlpha=1;
+    }
+  },b);
+});
+
+/* a colour-washed copy of a sprite, made once: gives the visitors different jackets from one painting */
+const TINT={};
+function tinted(name,col){
+  const im=ok(name);if(!im)return null;
+  if(TINT[name+col])return TINT[name+col];
+  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+  const g=c.getContext('2d');
+  g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.fillStyle=col;g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);
+  return TINT[name+col]=c;
+}
+/* what a figure is holding, drawn over the painting; top is the y of the figure's head */
+function carry(what,top,t,ph){
+  ctx.lineCap='round';
+  if(what==='hammer'){const a=Math.abs(Math.sin(t*7+ph));line([4,top+12],[9,top+10-a*7],'#f0c39a',2);ctx.fillStyle='#c3cad1';ctx.fillRect(7,top+4-a*7,5,4);}
+  else if(what==='crate'){ctx.fillStyle='#8a9463';ctx.fillRect(-5,top-8,10,8);ctx.strokeStyle='#3c4228';ctx.lineWidth=1;ctx.strokeRect(-5,top-8,10,8);}
+  else if(what==='log'){ctx.fillStyle='#8a5a2e';ctx.fillRect(-10,top+3,20,5);circle(10,top+5.5,2.5,'#d9b27a');}
+  else if(what==='bucket'){face([[4,top+17],[10,top+17],[9,top+23],[5,top+23]],'#4aa3df');}
+  else if(what==='scroll'){ctx.fillStyle='#fffaf0';ctx.fillRect(3,top+11,7,4);}
+  else if(what==='data'){face([[6,top+9],[10,top+14],[6,top+19],[2,top+14]],'#6fe3ff');}
+  else if(what==='book'){ctx.fillStyle='#dfe7ee';ctx.fillRect(3,top+11,6,7);ctx.fillStyle='#2f6fb5';ctx.fillRect(3,top+11,6,2);}
+}
+
+function guard(gx,gy,z,alert){
+  const p=P(gx,gy,z),m=SPR.guard,im=ok('guard'),k=m?34/m[3]:1;
+  if(m&&im)ctx.drawImage(im,p[0]-m[2]*k/2,p[1]+m[1]*k,m[2]*k,m[3]*k);
+  if(alert){ctx.font="700 18px "+BODY;ctx.textAlign='center';ctx.fillStyle='#ffd23f';ctx.fillText('!',p[0],p[1]+(m?m[1]*k:-30)-5);}
+}
+(function(){
+  const ax=.2,ay=.3,n=10,h=13,th=.22;
+  function wallX(x,y){prism(x,y,1,th,0,h,STEEL);line(P(x,y+th,1),P(x,y+th,h-1),'#262c33',1);line(P(x,y+th,h),P(x+1,y+th,h),'#b3bdc7',1);}
+  function wallY(x,y){prism(x,y,th,1,0,h,STEEL);line(P(x+th,y,1),P(x+th,y,h-1),'#1f242a',1);line(P(x+th,y,h),P(x+th,y+1,h),'#98a2ac',1);}
+  for(let i=0;i<n;i++){
+    (function(i){
+      add(ax+i+.5+ay,function(){wallX(ax+i,ay);});
+      add(ax+ay+i+.5,function(){wallY(ax,ay+i);});
+      if(i!==4&&i!==5)add(ax+i+.5+ay+n,function(){wallX(ax+i,ay+n-th);});
+      add(ax+n+ay+i+.5,function(){wallY(ax+n-th,ay+i);});
+    })(i);
+  }
+  [ax+3.75,ax+6].forEach(function(px){
+    add(px+.25+ay+n,function(t){
+      prism(px,ay+n-.3,.38,.38,0,24,STEEL);
+      const p=P(px+.19,ay+n-.11,26);ctx.globalAlpha=.6+.4*Math.sin(t*3+px);circle(p[0],p[1],2.6,'#ffcf5a');ctx.globalAlpha=1;
+    });
+  });
+  add(8.6+4.2,function(){
+    const p=P(8.7,3.9,0);
+    [[-13,-5],[-1,-5],[-7,-10]].forEach(function(o){ctx.fillStyle='#8a5a2e';ctx.fillRect(p[0]+o[0],p[1]+o[1],14,5);circle(p[0]+o[0]+14,p[1]+o[1]+2.5,2.5,'#d9b27a');});
+  });
+  add(8.75+8.65,function(t){
+    const alert=B.some(function(b){return b.area==='ecs'&&b.fire;});
+    spr('tower',8.75,8.65,1);
+    guard(8.75+(alert?0:Math.sin(t*.8)*.3),8.65,62,alert);
+  });
+})();
+add(16.3+5.2,function(){spr('clock',16.3,5.2,1);});
+add(-12+7.7,function(){spr('command',-12,7.7,1);});
+add(17.95+21.75,function(){spr('gate',17.95,21.75,1);});
+add(25.2+6.4,function(){
+  if(LIVE)return;   /* the live layout may stand a vault here */
+  const p=P(25.1,6.4,0);
+  [[-7,-1],[0,-2],[7,-1],[-3,-6],[4,-6]].forEach(function(o){face([[p[0]+o[0],p[1]+o[1]-7],[p[0]+o[0]+4,p[1]+o[1]-3],[p[0]+o[0],p[1]+o[1]+1],[p[0]+o[0]-4,p[1]+o[1]-3]],'#6fe3ff');});
+});
+add(23.4+22.5,function(t){
+  prism(23.9,22.3,.4,.3,0,6,STEEL);
+  const p=P(23.4,22.5,0),m=SPR['worker-se'],im=ok('worker-se');
+  if(m&&im){ctx.save();ctx.translate(p[0],p[1]);ctx.scale(30/m[3],30/m[3]);ctx.drawImage(im,-m[2]/2,m[1],m[2],m[3]);carry('hammer',m[1],t,1);ctx.restore();}
+});
+[[-.7,-.5],[28.8,-.6],[-.6,24.7]].forEach(function(q){add(q[0]+q[1],function(){spr('mountain',q[0],q[1],1.5);});});
+[[-.6,3],[-.5,8.2],[-.7,14],[-.4,19.5],[3,-.7],[8.6,-.6],[14.5,-.7],[20,-.6],[26.5,-.6],[28.6,4],[28.7,11.2],[28.6,17.5],[28.5,23],[5,24.7],[10.5,24.8],[23,24.8],[27,24.6],[10.9,11.1],[26.4,11.2],[14.1,24.3],[21.9,24.3]].forEach(function(q,i){
+  const s=.85+((i*37)%10)/28;
+  add(q[0]+q[1],function(){spr(i%4===3?'mountain':'tree',q[0],q[1],i%4===3?s*.8:s*1.15);});
+});
+[[-4.6,-4.2,'mountain',1.3],[11,-5.2,'tree',1.1],[25,-4.4,'mountain',1],[-4.4,18.6,'tree',1.2],[-6.5,2,'tree',.9]].forEach(function(q){add(q[0]+q[1],function(){spr(q[2],q[0],q[1],q[3]);});});
+const OUTSIDE=[[32.4,7.2,'tree',1.1],[33,18,'mountain',1],[7,28.6,'mountain',1.1],[24.5,28.4,'tree',1.2],[31.5,27,'tree',.9]];
+items.sort(function(a,b){return a.key-b.key;});
+
+const AG=[];
+function path(o,pts){
+  o.pts=pts;o.seg=[];o.L=0;
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);o.seg.push(l);o.L+=l;}
+  o.T=o.L/o.speed;
+}
+function agent(o){
+  o.pts0=o.pts;path(o,o.pts);
+  o.pa=o.pa||0;o.pb=o.pb||0;o.rank=AG.filter(function(q){return q.kind===o.kind;}).length;AG.push(o);
+}
+function along(o,d){
+  d=Math.max(0,Math.min(o.L,d));
+  for(let i=0;i<o.seg.length;i++){
+    if(d<=o.seg[i]||i===o.seg.length-1){const a=o.pts[i],b=o.pts[i+1],f=o.seg[i]?Math.min(1,d/o.seg[i]):0;return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,b[0]-a[0],b[1]-a[1]];}
+    d-=o.seg[i];
+  }
+}
+function state(o,t){
+  let p;
+  if(o.mode==='loop'){
+    const u=(t+o.off)%(o.T+o.pa);
+    if(u>=o.T)return {vis:false};
+    p=along(o,u*o.speed);return {vis:true,x:p[0],y:p[1],dx:p[2],dy:p[3],leg:0,moving:true,at:null};
+  }
+  const u=(t+o.off)%(2*o.T+o.pa+o.pb);
+  if(u<o.T){p=along(o,u*o.speed);return {vis:true,x:p[0],y:p[1],dx:p[2],dy:p[3],leg:0,moving:true,at:null};}
+  if(u<o.T+o.pb){p=along(o,o.L);return {vis:true,x:p[0],y:p[1],dx:p[2],dy:p[3],leg:0,moving:false,at:'b'};}
+  if(u<2*o.T+o.pb){p=along(o,o.L-(u-o.T-o.pb)*o.speed);return {vis:true,x:p[0],y:p[1],dx:-p[2],dy:-p[3],leg:1,moving:true,at:null};}
+  p=along(o,0);return {vis:true,x:p[0],y:p[1],dx:-p[2],dy:-p[3],leg:1,moving:false,at:'a'};
+}
+/* painted units: '-se' art heads down-right, '-ne' heads up-right; the other two headings are those mirrored */
+const LEGS=.64;  /* where the legs start, as a share of a figure's height */
+function drawAgent(o,s,t){
+  const p=P(s.x,s.y,0),tr=o.kind==='truck',xs=Math.abs(s.dx)>=Math.abs(s.dy),back=xs?s.dx<0:s.dy<0,flip=xs?s.dx<0:s.dy>0;
+  const name=(tr?(o.mode==='loop'||s.leg===0?'truck-full':'truck-empty'):o.kind)+(back?'-ne':'-se'),m=SPR[name],im=o.tint?tinted(name,o.tint):ok(name);
+  const lift=s.moving?(tr?Math.sin(t*16+o.off)*.4:Math.abs(Math.sin(t*9+o.off))*1.6):0;
+  const k=tr||!m?1:(o.kind==='monster'?50:30)/m[3];  /* the model paints people at different sizes; show them all 30 px tall */
+  ctx.save();ctx.translate(p[0],p[1]);ctx.scale(flip?-k:k,k);
+  ctx.globalAlpha=.35;ctx.beginPath();ctx.ellipse(0,0,tr?19:5,tr?8:2.4,0,0,Math.PI*2);ctx.fillStyle='#000';ctx.fill();ctx.globalAlpha=1;
+  if(m&&im){
+    if(tr||!s.moving)ctx.drawImage(im,tr?m[0]:-m[2]/2,m[1]-lift,m[2],m[3]);  /* people are centred: the model paints them off-centre */
+    else{
+      /* walk cycle from one painting: the legs (bottom of the picture) scissor by squeezing and flipping about the centre line, the torso bobs */
+      const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,cy=Math.round(H*LEGS),c=Math.cos(t*9+o.off),sx=(c<0?-1:1)*Math.max(Math.abs(c),.45),top=m[1]+m[3]*cy/H;
+      ctx.save();ctx.scale(sx,1);ctx.drawImage(im,0,cy-3,W,H-cy+3,-m[2]/2,top-lift-m[3]*3/H,m[2],m[3]*(H-cy+3)/H+lift);ctx.restore();
+      ctx.drawImage(im,0,0,W,cy,-m[2]/2,m[1]-lift,m[2],m[3]*cy/H);
+    }
+  }
+  if(m&&!tr){
+    let what=null;
+    if(o.kind==='worker')what=o.b.fire?'bucket':(s.moving?(s.leg===0?'crate':null):(s.at==='b'?'hammer':null));
+    else if(o.kind==='courier')what=s.leg===0?'scroll':null;
+    else if(o.kind==='tech')what=s.leg===0?'book':'data';
+    else if(o.kind==='logger')what=s.leg===0?'log':null;
+    if(what)carry(what,m[1]-lift,t,o.off);
+  }
+  ctx.restore();
+}
+B.filter(function(b){return b.area==='ecs'&&!b.spare;}).forEach(function(b,i){
+  const row=Math.floor(i/2),S=[8.0,3.45];
+  const pts=row===0?[S,[b.cx,3.45],[b.cx,3.0]]:row===1?[S,[7.6,3.45],[7.6,6.5],[b.cx,6.5],[b.cx,6.1]]:[S,[7.6,3.45],[7.6,9.6],[b.cx,9.6],[b.cx,9.2]];
+  agent({kind:'worker',b:b,pts:pts,speed:1.15,mode:'pp',pa:1.2,pb:2.4,off:i*3.3});
+});
+[[16.1,0],[19.7,9]].forEach(function(q){agent({kind:'truck',pts:[[13.0,q[0]],[14.1,q[0]],[14.1,11.2],[5.2,11.2],[5.2,10.1]],speed:1.5,mode:'pp',pa:2.5,pb:2,off:q[1]});});
+[0,11].forEach(function(off){agent({kind:'truck',pts:[[13.0,19.7],[14.35,19.7],[14.35,11.3],[17.95,11.3],[17.95,25.1]],speed:1.6,mode:'loop',pa:1.5,off:off});});
+['#ffd98a','#a9c8ff','#ffb3d1','#b5eab5'].forEach(function(c,i){agent({kind:'visitor',pts:[[17.55,25.1],[17.55,11.7],[5.7,11.7],[5.7,10.1]],speed:1.3,mode:'loop',pa:0,off:i*5.4,tint:c});});
+agent({kind:'courier',pts:[[16.3,6.5],[14.45,6.5],[14.45,11.0],[5.4,11.0],[5.4,10.1]],speed:2.3,mode:'pp',pa:3,pb:1,off:2});
+[0,14].forEach(function(off){agent({kind:'tech',pts:[[4.9,10.1],[4.9,10.8],[21.85,10.8],[21.85,5.2],[24.9,5.2]],speed:1.25,mode:'pp',pa:1,pb:1.5,off:off});});
+[4,19].forEach(function(off){agent({kind:'logger',pts:[[6.0,10.1],[6.0,11.5],[21.9,11.5],[21.9,15.6],[23.9,15.6]],speed:1.2,mode:'pp',pa:1,pb:1.5,off:off});});
+
+/* the ground never changes, so it is painted once and reused every frame */
+let ground=null;
+function buildGround(){
+  const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
+  const g=c.getContext('2d'),screen=ctx;g.scale(dpr,dpr);ctx=g;
+  const tex=ok('ground');
+  function plate(x,y,w,d,h){
+    prism(x,y,w,d,-h,h,['#3d3832','#231f1b','#191613']);
+    if(!tex)return;
+    const a=P(x,y),b=P(x+w,y),c=P(x+w,y+d),e=P(x,y+d),q=9/tex.naturalWidth;
+    g.save();g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(c[0],c[1]);g.lineTo(e[0],e[1]);g.closePath();g.clip();
+    g.transform(U,V,-U,V,OX,OY);g.scale(q,q);
+    g.fillStyle=g.createPattern(tex,'repeat');g.fillRect(x/q,y/q,w/q,d/q);
+    g.restore();
+  }
+  /* open ground all round the base: the same dirt, larger, darker and warmer, fading out toward the canvas edges so labels stay readable */
+  g.fillStyle='#1d130d';g.fillRect(0,0,W,H);
+  if(tex){const q=15/tex.naturalWidth;g.save();g.transform(U,V,-U,V,OX,OY);g.scale(q,q);g.globalAlpha=.5;g.fillStyle=g.createPattern(tex,'repeat');g.fillRect(-60/q,-60/q,130/q,130/q);g.restore();}
+  const vg=g.createRadialGradient(W/2,H/2+30,H*.42,W/2,H/2+30,H);vg.addColorStop(0,'rgba(11,15,19,0)');vg.addColorStop(1,'rgba(11,15,19,.86)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+  plate(-14,5.5,8,7,12);              /* command platform, drawn back to front: platform, causeway, main plate */
+  prism(-6,10.4,5,1.6,-8,8,STEEL);
+  plate(-1.2,-1.2,30.4,26.4,16);
+  function pad(x,y,w,d,c){
+    flat(x,y,w,d,c);
+    const p=[P(x,y),P(x+w,y),P(x+w,y+d),P(x,y+d)];
+    g.beginPath();g.moveTo(p[0][0],p[0][1]);p.slice(1).forEach(function(v){g.lineTo(v[0],v[1]);});g.closePath();g.strokeStyle='rgba(215,225,235,.22)';g.lineWidth=1;g.stroke();
+  }
+  pad(-9.9,5.75,3.6,4.35,'rgba(84,104,134,.5)');
+  SLOTS.forEach(function(q){flat(q[0]-.32,q[1]-.32,.64,.64,'rgba(8,12,16,.3)');});
+  pad(.2,.3,10,10,'rgba(120,130,140,.42)');
+  pad(11.8,.5,9.2,9.7,'rgba(105,115,128,.4)');
+  pad(22.8,.5,5.1,9.7,'rgba(84,104,134,.42)');
+  pad(.2,12.5,13,11,'rgba(128,116,98,.4)');
+  pad(14.9,12.6,6.2,11.2,'rgba(105,115,128,.4)');
+  pad(22.7,12.6,5.2,11.2,'rgba(124,106,92,.4)');
+  const road='rgba(38,43,50,.9)';
+  flat(-13.6,10.4,42.2,1.6,road);
+  flat(10.35,-.2,1.15,10.6,road);flat(21.25,-.2,1.2,10.6,road);
+  flat(13.5,12,1.2,12.6,road);flat(21.3,12,1.2,12.6,road);
+  flat(17.25,12,1.4,13.2,road);
+  g.setLineDash([7,6]);
+  [[[-13.4,11.2],[28.4,11.2]],[[17.95,12.2],[17.95,25]],[[14.1,12.2],[14.1,24.4]],[[21.9,12.2],[21.9,24.4]],[[10.92,0],[10.92,10.2]],[[21.85,0],[21.85,10.2]]].forEach(function(s){line(P(s[0][0],s[0][1]),P(s[1][0],s[1][1]),'rgba(242,180,65,.5)',1.2);});
+  g.setLineDash([]);
+  backWalls();
+  /* soft contact shadows, cast down and to the right */
+  function shade(x,y,w,d){[[.5,.05],[.3,.07],[.12,.1]].forEach(function(o){flat(x-o[0]+.35,y-o[0]+.35,w+2*o[0],d+2*o[0],'rgba(0,0,0,'+o[1]*2.2+')');});}
+  B.forEach(function(b){if(b.off)return;const tp=T[b.type],k=b.k;shade(b.cx-tp.w*k/2,b.cy-tp.d*k/2,tp.w*k,tp.d*k);});
+  shade(15.45,4.35,1.7,1.7);shade(-13.5,6.2,3,3);shade(8,7.9,1.5,1.5);shade(14.8,21.2,6.3,1.1);
+  ctx=screen;ground=c;
+}
+function fire(b,t){
+  const r=b.box,s=(b.big?1.6:1.15)*b.k/K[b.type],x=r[0]+r[2]/2,y=r[1]+r[3]*.42;
+  if(b.old){   /* in alarm for over a day: embers and thin smoke, so a fire that has just started stands out beside it */
+    for(let k=0;k<4;k++){const q=(t*.2+k/4+b.ph)%1;ctx.globalAlpha=.55*(1-q);circle(x+Math.sin((q+b.ph)*5)*6*s,y-14*s-q*60*s,(4+q*9)*s,'#7a828b');}
+    ctx.globalAlpha=1;
+    const e=.85+.15*Math.sin(t*3+b.ph);
+    flame(x-7*s,y+3,12*s,13*s*e,'#7d2a1f');flame(x+7*s,y+3,12*s,14*s*e,'#7d2a1f');flame(x,y+2,17*s,19*s*e,'#a83a24');flame(x,y+2,9*s,10*s*e,'#d9622b');
+    return;
+  }
+  for(let k=0;k<4;k++){const q=(t*.45+k/4+b.ph)%1;ctx.globalAlpha=.6*(1-q);circle(x+Math.sin((q+b.ph)*7)*8*s,y-26*s-q*46*s,(4+q*8)*s,'#2d3238');}
+  ctx.globalAlpha=1;
+  const f=.82+.18*Math.sin(t*9+b.ph),g=.82+.18*Math.sin(t*13+b.ph*2);
+  flame(x-7*s,y+3,13*s,20*s*g,'#e5482f');flame(x+7*s,y+3,13*s,22*s*f,'#e5482f');
+  flame(x,y+2,20*s,34*s*f,'#ef5a2b');flame(x+1,y+2,13*s,23*s*g,'#ffa62b');flame(x,y+2,7*s,13*s*f,'#ffe08a');
+}
+function plural(n,w){return n+' '+w+(n===1?'':'s');}
+function labels(){
+  ctx.save();ctx.translate(0,OY-104);  /* label positions were laid out when the map's origin was 104 */
+  Object.keys(AREAS).forEach(function(k){
+    const a=AREAS[k],n=k==='cmd'?ALL.length+' open issues':plural(B.reduce(function(n,b){return n+(b.area===k&&!b.off&&!b.bare?(b.live?b.live.alarms.length:1):0);},0),'alarm')+(OVER[k]?', '+OVER[k]+' more not shown':'')+(BARE[k]?', '+BARE[k]+' with no alarm':'');
+    line(a.from,a.to,'#9fb0be',1);circle(a.to[0],a.to[1],3,'#9fb0be');
+    ctx.textAlign=a.al;ctx.textBaseline='alphabetic';
+    ctx.font="700 17px "+BODY;ctx.fillStyle='#e6ecf1';ctx.fillText(a.label,a.lx,a.ly);
+    ctx.font="13px "+BODY;ctx.fillStyle='#9fb0be';ctx.fillText(a.sub+' · '+n,a.lx,a.ly+17);
+  });
+  ctx.restore();
+}
+/* ---- live city: alarm states, history, traffic and deploys from the local read-only feed (feed/feed.py) ---- */
+const OLD=86400000;   /* a fire this long in alarm is drawn as embers */
+let LIVE=null,OVER={},HIST={},LIM={},TASKS=0,QUEUED=0,DEAD=0,DEADQ=[],BARE={},BACKLOG=0,SHIPS=[],replayT=0;
+const PADS=[[8.6,2.2],[8.6,5.3],[3.4,9.85]];   /* where dropships hover in the garrison yard */
+function hhmm(ms){return new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+/* an alarm's state at the replay time: the state it left at its first change after that moment, else its current one */
+function stateAt(a){
+  if(!replayT)return a.state;
+  const h=HIST[a.name]||[];
+  for(let i=0;i<h.length;i++)if(h[i].t>replayT)return h[i].from;
+  return a.state;
+}
+function paint(){
+  B.forEach(function(b){
+    if(!b.live)return;
+    /* a building holds every alarm of one service or job: it burns if any of them fires, and goes dark only if none has data */
+    const st=b.live.alarms.map(stateAt),hot=b.live.alarms.filter(function(a,i){return st[i]==='ALARM'&&a.route!=='scale';});
+    b.fire=hot.length>0;b.scaling=!b.fire&&st.indexOf('ALARM')>=0;b.dark=st.every(function(s){return s==='INSUFFICIENT_DATA';});
+    b.alone=b.fire&&hot.every(function(a){return a.route==='silent';});
+    b.old=b.fire&&!replayT&&hot.every(function(a){return Date.now()-a.since>OLD;});
+    b.state=b.fire||b.scaling?'ALARM':b.dark?'INSUFFICIENT_DATA':'OK';
+  });
+}
+function bareText(b){
+  const x=b.bare;
+  return b.area==='ecs'?x.running+' of '+x.desired+' tasks running. If it stops, nothing will say so.':(x.dead?'A dead-letter queue holding ':'Holding ')+(+x.visible||0).toLocaleString()+' messages. If it fills up, nothing will say so.';
+}
+function liveText(b){
+  const al=b.live.alarms,a=al[0],word={ALARM:b.scaling?'Signalling the autoscaler':'In alarm',OK:'OK',INSUFFICIENT_DATA:'No data'}[b.state]||b.state;
+  const st=al.map(stateAt),bad=st.filter(function(s){return s==='ALARM';}).length;
+  const say={ALARM:'in alarm',OK:'OK',INSUFFICIENT_DATA:'no data'};
+  const head=al.length===1?(replayT?word+'.':word+' for '+age(a.since)+'.'):(bad?bad+' of '+al.length+' alarms in alarm.':b.dark?'None of the '+al.length+' alarms has data.':'All '+al.length+' alarms OK.');
+  const rows=al.length===1?'':al.map(function(x,i){return '\n'+x.name+': '+(st[i]==='ALARM'&&x.route==='scale'?'signalling the autoscaler':say[st[i]]||st[i])+(replayT?'':' for '+age(x.since));}).join('');
+  return (replayT?'At '+hhmm(replayT)+': ':'')+head+(replayT?'':b.crew?crewText(b.crew):b.alone?' Nobody is coming.':'')+(b.n7?' Went into alarm '+b.n7+' time'+(b.n7>1?'s':'')+' in the last 7 days.':'')+rows;
+}
+/* snap: {at,alarms:[{name,area,group,route,state,since}],hidden,history:[{name,t,from,to}],services:[{name,running,deploying,deployedAt}],queues:[{name,visible,dead}],errors:[]} */
+/* crews: open beads in the agent city about an alarm or a Sentry issue, from the feed: [{id,title,status,agent,alarm,sentry}] */
+let CREW_A={},CREW_S={};
+const CREW={open:['#9fb0be','queued, no agent on it yet'],in_progress:['#7fd4c1','an agent is working on it'],blocked:['#f2b441','waiting on a person']};
+function crewText(c){return c?' Crew '+c.id+(c.agent?' ('+c.agent+')':'')+': '+((CREW[c.status]||[0,String(c.status)])[1])+'.':'';}
+function crewAt(x,y,c,t,ph){
+  drawAgent({kind:'tech',off:ph},{x:x,y:y,dx:1,dy:0,moving:false,leg:0},t);
+  const q=P(x,y,0),col=(CREW[c.status]||CREW.open)[0],busy=c.status==='in_progress'&&!still;
+  circle(q[0],q[1]-38,busy?3.5+Math.sin(t*5+ph):3.5,col);ctx.strokeStyle='#0b0f13';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q[0],q[1]-38,5,0,Math.PI*2);ctx.stroke();
+}
+/* where a district may put structures: [x, y, width, depth, and a hole to keep clear: the clock spire, the road through the gate] */
+const ZONE={ecs:[.5,.7,7.1,8.8],sched:[12,.7,8.8,9.3,[15.2,4.1,2.2,2.3]],data:[23,.7,4.7,9.3],queue:[.4,12.8,12.7,9.9],gate:[15,12.8,6,8.2,[17.2,12.8,1.5,8.2]],shop:[22.9,12.9,4.8,9.2]};
+/* the grid for n structures of one type in a district: the largest size at which n fit (from 1.1 down to half the painted size),
+   then the fewest spare cells, then cells shaped most like the structure. null when even the smallest size has no room. */
+function grid(area,type,n){
+  const z=ZONE[area],tp=T[type],h=z[4];
+  for(let f=1.1;f>.499;f-=.05){
+    /* the paintings stand taller than their footprints, so rows need more room between them than columns do */
+    const k=K[type]*f,w=tp.w*k,d=tp.d*k,gx=.3+.5*f,gy=.3+.9*f,maxC=Math.floor((z[2]+gx)/(w+gx)),maxR=Math.floor((z[3]+gy)/(d+gy));
+    let best=null;
+    for(let c=1;c<=maxC;c++)for(let r=1;r<=maxR;r++){
+      if(c*r<n)continue;
+      const cells=[];
+      for(let j=0;j<r;j++)for(let i=0;i<c;i++){
+        const x=z[0]+(i+.5)*z[2]/c,y=z[1]+(j+.5)*z[3]/r;
+        if(h&&x+w/2>h[0]&&x-w/2<h[0]+h[2]&&y+d/2>h[1]&&y-d/2<h[1]+h[3])continue;
+        cells.push([x,y]);
+      }
+      if(cells.length<n)continue;
+      const score=(cells.length-n)*10+Math.abs(Math.log((z[2]/c)/(z[3]/r)/(tp.w/tp.d)));
+      if(!best||score<best.score)best={score:score,cells:cells,k:k,f:f};
+    }
+    if(best)return best;
+  }
+  return null;
+}
+function applyFeed(snap){
+  LIVE=snap;HIST={};OVER={};BARE={};CREW_A={};CREW_S={};
+  (snap.crews||[]).forEach(function(c){if(c.alarm)CREW_A[c.alarm]=c;if(c.sentry)CREW_S[c.sentry]=c;});
+  const n7={},by={};
+  (snap.history||[]).forEach(function(h){(HIST[h.name]=HIST[h.name]||[]).push(h);if(h.to==='ALARM')n7[h.name]=(n7[h.name]||0)+1;});
+  snap.alarms.forEach(function(a){const d=by[a.area]=by[a.area]||{list:[],at:{}},g='g:'+(a.group||a.name);if(!d.at[g])d.list.push(d.at[g]={name:a.group||a.name,alarms:[]});d.at[g].alarms.push(a);});
+  const URGENT=['pager','chat','silent','scale'];   /* a building takes the colour of the most urgent place any of its alarms goes */
+  Object.keys(AREAS).forEach(function(k){
+    if(k==='cmd')return;
+    const slots=B.filter(function(b){return b.area===k;}),type=slots[0].type,list=by[k]?by[k].list:[];
+    function burns(g){return g.alarms.some(function(a){return a.state==='ALARM';})?1:0;}
+    /* every alarm gets a structure, shrinking them as far as half size to fit; past that the burning ones go first, so a fire is never the one left out */
+    let g=null,n=Math.min(list.length,slots.length);
+    for(;n>0&&!(g=grid(k,type,n));n--);
+    if(n<list.length)list.sort(function(a,b){return burns(b)-burns(a);});
+    OVER[k]=list.slice(n).reduce(function(c,x){return c+x.alarms.length;},0);
+    /* services and queues that no alarm watches join as unlit structures, the ones holding messages first,
+       as many as fit without shrinking the district below 70% size (or below what its alarms alone need) */
+    const bare=k==='ecs'?(snap.services||[]).filter(function(x){return x.watched===false;}):k==='queue'?(snap.queues||[]).filter(function(x){return x.watched===false;}).sort(function(a,b){return (b.visible||0)-(a.visible||0);}):[];
+    BARE[k]=bare.length;
+    const least=Math.min(g?g.f:1,.7)-1e-9;
+    let m=Math.min(bare.length,slots.length-n);
+    for(;m>0;m--){const g2=grid(k,type,n+m);if(g2&&g2.f>=least){g=g2;break;}}
+    slots.forEach(function(b,i){
+      const gr=i<n?list[i]:null,x=!gr&&i<n+m?bare[i-n]:null;
+      b.off=!gr&&!x;b.live=gr;b.bare=x;b.big=false;b.crew=null;
+      if(b.off){b.fire=b.scaling=b.alone=false;return;}
+      b.cx=g.cells[i][0];b.cy=g.cells[i][1];b.k=g.k;b.it.key=b.cx+b.cy;
+      if(gr){
+        gr.alarms.forEach(function(a){b.crew=b.crew||CREW_A[a.name]||null;});
+        b.name=gr.alarms.length>1?gr.name+' · '+gr.alarms.length+' alarms':gr.alarms[0].name;
+        b.route=URGENT.filter(function(r){return gr.alarms.some(function(a){return a.route===r;});})[0]||'silent';
+        b.art=b.type+'-'+b.route;b.n7=gr.alarms.reduce(function(c,a){return c+(n7[a.name]||0);},0);
+      }else{b.name=x.name;b.route='silent';b.art=b.type+'-silent';b.n7=0;b.fire=b.scaling=b.alone=false;b.dark=true;b.state='OK';}
+      rebox(b);
+    });
+  });
+  items.sort(function(a,b){return a.key-b.key;});
+  /* a garrison worker walks the yard's side lane, then the aisle in front of its own barracks */
+  AG.forEach(function(o){if(o.kind!=='worker'||!o.b||o.b.off)return;const b=o.b,ay=b.cy+T[b.type].d*b.k/2+.3;path(o,[[8,3.45],[7.8,3.45],[7.8,ay],[b.cx,ay],[b.cx,ay-.25]]);});
+  TASKS=(snap.services||[]).reduce(function(n,x){return n+(+x.running||0);},0);
+  QUEUED=(snap.queues||[]).reduce(function(n,x){return n+(x.dead?0:+x.visible||0);},0);
+  DEADQ=(snap.queues||[]).filter(function(x){return x.dead&&+x.visible>0;}).sort(function(a,b){return b.visible-a.visible;});
+  DEAD=DEADQ.reduce(function(n,x){return n+(+x.visible);},0);
+  LIM={worker:Math.max(1,Math.min(6,TASKS)),truck:QUEUED?Math.min(4,1+Math.ceil(Math.log(QUEUED+1)/Math.LN10)):1};
+  BACKLOG=Math.min(12,Math.floor(Math.log(QUEUED/100+1)/Math.LN2));   /* crates stack up at the depot once queues hold hundreds */
+  SHIPS=(snap.services||[]).filter(function(x){return x.deploying||snap.at-x.deployedAt<900000;}).slice(0,PADS.length);
+  paint();ground=null;
+  if(hover&&hover.off)hover=null;
+  if(!pinned.issue&&pinned.off)pinned=B.filter(function(b){return b.fire&&!b.off;})[0]||B.filter(function(b){return !b.off;})[0]||B[0];
+  ['ignite','douse'].forEach(function(id){document.getElementById(id).hidden=true;});
+  document.getElementById('replay').hidden=!(snap.history&&snap.history.length);
+  refresh();
+}
+function backToDemo(){
+  if(!LIVE)return;
+  LIVE=null;OVER={};LIM={};CREW_A={};CREW_S={};BACKLOG=0;DEAD=0;DEADQ=[];SHIPS=[];replayT=0;
+  BARE={};AG.forEach(function(o){path(o,o.pts0);});B.forEach(function(b){b.off=!!b.spare;b.cx=b.x0;b.cy=b.y0;b.k=K[b.type];b.it.key=b.cx+b.cy;b.live=null;b.bare=null;b.crew=null;b.n7=0;b.dark=b.scaling=b.alone=b.old=false;b.name=b.demo.name;b.route=b.demo.route;b.art=b.demo.art;b.big=b.demo.big;b.fire=b.big;rebox(b);});
+  ['ignite','douse'].forEach(function(id){document.getElementById(id).hidden=false;});
+  document.getElementById('replay').hidden=true;ground=null;refresh();
+}
+function ship(sh,q,t,i){
+  const flying=sh.deploying,z=flying?44+Math.sin(t*2+i)*4:0,p=P(q[0],q[1],0);
+  ctx.globalAlpha=flying?.25:.4;ctx.beginPath();ctx.ellipse(p[0],p[1],20,8,0,0,Math.PI*2);ctx.fillStyle='#000';ctx.fill();ctx.globalAlpha=1;
+  ctx.save();ctx.translate(0,-z);spr('dropship',q[0],q[1],.6);ctx.restore();
+  const m=SPR.dropship,top=p[1]-z+(m?m[1]*.6:-30)-6;
+  ctx.font="700 12px "+BODY;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(11,15,19,.85)';ctx.fillStyle=flying?'#ffd23f':'#cfd8e0';
+  const text=String(sh.name).slice(0,28)+(flying?' · deploying':' · deployed '+age(sh.deployedAt)+' ago');
+  ctx.strokeText(text,p[0],top);ctx.fillText(text,p[0],top);
+}
+
+/* ---- perimeter wall and the monsters outside it. The wall is the web firewall; monsters are what it blocked ---- */
+const EX0=-1.2,EY0=-1.2,EX1=29.2,EY1=25.2,WT=.5,WH=15,WALL=['#6f7b87','#434c55','#2f353c'],POST=['#86929e','#525c66','#3a4149'];
+/* a wall along one edge of the plate, block by block from back to front, with a gap where a road goes through */
+function wallRun(alongX,from,to,fixed,gap){
+  for(let a=from;a<to-.01;a+=1){
+    const w=Math.min(1,to-a);
+    if(gap&&a+w>gap[0]&&a<gap[1])continue;
+    if(alongX){prism(a,fixed,w,WT,0,WH,WALL);line(P(a,fixed+WT,WH),P(a+w,fixed+WT,WH),'#aab4be',1);}
+    else{prism(fixed,a,WT,w,0,WH,WALL);line(P(fixed+WT,a,WH),P(fixed+WT,a+w,WH),'#8f99a3',1);}
+  }
+}
+function post(x,y){prism(x,y,1,1,0,25,POST);circle(P(x+.5,y+.5,25)[0],P(x+.5,y+.5,25)[1]-2,2,'#ffd23f');}
+const GATE_W=[10.2,12.2],GATE_S=[17,18.9];   /* where the causeway and the south road pass the wall */
+function backWalls(){
+  post(EX0-.25,EY0-.25);
+  wallRun(true,EX0,EX1,EY0);
+  wallRun(false,EY0,EY1,EX0,GATE_W);post(EX0-.25,GATE_W[0]-1);post(EX0-.25,GATE_W[1]);
+}
+function frontWalls(){
+  post(EX1-.75,EY0-.25);post(EX0-.25,EY1-.75);
+  wallRun(false,EY0,EY1,EX1-WT);
+  wallRun(true,EX0,EX1,EY1-WT,GATE_S);post(GATE_S[0]-1,EY1-.75);post(GATE_S[1],EY1-.75);
+  post(EX1-.75,EY1-.75);
+}
+/* where monsters stand, in the order they appear: outside the two front walls first, then behind the base */
+const SPOTS=(function(){
+  const fl=[4,9,13.5,22,26.5].map(function(x){return {x:x,y:EY1+1.7,dx:0,dy:-1,front:true,wall:[x,EY1-WT/2]};}),
+        fr=[3,12,16,20,23.5].map(function(y){return {x:EX1+1.7,y:y,dx:-1,dy:0,front:true,wall:[EX1-WT/2,y]};}),
+        bl=[3,7,15.5,22].map(function(y){return {x:EX0-2.3,y:y,dx:1,dy:0,front:false,wall:[EX0+WT/2,y]};}),
+        br=[6,14,22].map(function(x){return {x:x,y:EY0-2.3,dx:0,dy:1,front:false,wall:[x,EY0+WT/2]};}),out=[];
+  for(let i=0;i<5;i++)[fl,fr,bl,br].forEach(function(l){if(l[i])out.push(l[i]);});
+  return out;
+})();
+let WAF=null;   /* {blocked,minutes,rules:[{rule,blocked}]} from the feed; null = no feed, and the demo shows a few monsters */
+function horde(){return WAF?(WAF.blocked>0?Math.min(14,1+Math.floor(Math.log(WAF.blocked)/Math.LN2)):0):5;}
+function setWaf(w){
+  WAF=w;
+  document.getElementById('wafnote').textContent=!w||w.unknown?'':'Walls: the web firewall blocked '+w.blocked+' request'+(w.blocked===1?'':'s')+' in the last '+(w.minutes||15)+' minutes'+
+    (w.rules&&w.rules.length?' ('+w.rules.map(function(r){return String(r.rule)+' '+r.blocked;}).join(', ')+')':'')+'. Monsters at the walls: '+horde()+'.';
+  refresh();if(still)draw(0);
+}
+/* one monster's 14-second life: walk up to the wall, claw at it, get shot from the wall, vanish */
+function monster(sp,i,t){
+  const u=still?8:(t+i*2.7)%14;
+  if(u>=12.6)return;
+  const q=P(sp.x,sp.y,0);
+  if(u>=12){const f=(u-12)/.6;ctx.globalAlpha=1-f;ctx.beginPath();ctx.arc(q[0],q[1]-12,6+f*22,0,Math.PI*2);ctx.strokeStyle='#9fe8ff';ctx.lineWidth=3;ctx.stroke();ctx.globalAlpha=1;return;}
+  const far=u<6?(1-u/6)*3.5:0,jig=u>=6&&!still?Math.sin(t*14+i)*.06:0;
+  const mx=sp.x-sp.dx*(far-jig),my=sp.y-sp.dy*(far-jig),g=P(mx,my,0);
+  /* the creatures are dark on dark ground, so each stands in a sickly glow */
+  ctx.globalAlpha=.3;ctx.beginPath();ctx.ellipse(g[0],g[1]-2,17,8,0,0,Math.PI*2);ctx.fillStyle='#8dff5a';ctx.fill();ctx.globalAlpha=1;
+  drawAgent({kind:'monster',off:i*1.9},{x:mx,y:my,dx:sp.dx,dy:sp.dy,moving:u<6,leg:0},t);
+  if(u>9.5&&!still&&Math.sin(t*31+i)>-.2){const a=P(sp.wall[0],sp.wall[1],WH);line(a,[q[0],q[1]-18],'#9fe8ff',2);circle(q[0],q[1]-18,3.5,'#e9fbff');}
+}
+
+/* ---- megascreens: one per site, flat in the two bottom corners; each is a 480x300 picture drawn at SW x SH ---- */
+const SW=224,SH=126;
+const SCREENS=[{key:'app',title:'APP',at:[16,604],data:null,img:null},{key:'portal',title:'PORTAL',at:[920,604],data:null,img:null}];
+function megascreen(sc,t){
+  const d=sc.data,down=d&&d.configured&&!d.up,x=sc.at[0],y=sc.at[1];
+  /* legs and bezel */
+  [[x+10,y+SH],[x+SW-15,y+SH]].forEach(function(q){ctx.fillStyle='#2a323a';ctx.fillRect(q[0],q[1],5,H-q[1]);});
+  ctx.fillStyle=down?'#7a1f1f':'#3a4651';ctx.fillRect(x-4,y-5,SW+8,SH+10);
+  ctx.save();ctx.transform(SW/480,0,0,SH/300,x,y);
+  ctx.fillStyle=down?(Math.sin(t*5)>0?'#5a0f12':'#3d0a0c'):'#0a0e12';ctx.fillRect(0,0,480,300);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(d&&d.up&&sc.img&&sc.img.complete&&sc.img.naturalWidth)ctx.drawImage(sc.img,0,0,480,300);
+  else{
+    ctx.font="700 64px "+BODY;ctx.fillStyle=down?'#ffd9d9':d&&d.up?'#7fe3a8':'#5d6b78';
+    ctx.fillText(down?'DOWN':d&&d.up?'UP':'NO SIGNAL',240,down?110:150);
+    if(down){ctx.font="700 30px "+BODY;ctx.fillText(String(d.error||'no answer').slice(0,26),240,190);}
+  }
+  /* title and status strips */
+  ctx.fillStyle='rgba(8,12,16,.82)';ctx.fillRect(0,0,480,44);ctx.fillRect(0,256,480,44);
+  ctx.font="700 30px "+BODY;ctx.textAlign='left';ctx.fillStyle='#f2b441';ctx.fillText(sc.title,14,23);
+  ctx.textAlign='right';ctx.fillStyle=down?'#ff8a8a':d&&d.up?'#7fe3a8':'#9fb0be';
+  ctx.fillText(!d?'no feed':!d.configured?'no address set':down?'DOWN'+(d.status?' · '+d.status:''):'UP · '+d.status+' · '+d.ms+' ms',466,279);
+  ctx.restore();ctx.textBaseline='alphabetic';
+}
+function setScreens(list,at){
+  const say=[];
+  SCREENS.forEach(function(sc){
+    const d=(list||[]).filter(function(x){return x.key===sc.key;})[0]||null;
+    sc.data=d;
+    if(d&&/^data:image\/(jpeg|png);base64,/.test(d.image||'')){if(!sc.img||sc.img.src!==d.image){sc.img=new Image();sc.img.onload=function(){if(still)draw(0);};sc.img.src=d.image;}}
+    else if(!d||!d.up)sc.img=null;
+    const name=sc.title.charAt(0)+sc.title.slice(1).toLowerCase();
+    say.push(name+': '+(!d?'no feed':!d.configured?'no address set in the feed':d.up?'up, '+d.status+' in '+d.ms+' ms':'DOWN, '+String(d.error||'no answer').slice(0,80))+'.');
+  });
+  document.getElementById('sites').textContent=list?say.join(' ')+(at?' Checked '+hhmm(at)+'.':''):'';
+  if(still)draw(0);
+}
+
+/* ---- command centre: open Sentry issues queue on the landing pad as crates, oldest first ---- */
+const SLOTS=[];for(let r=0;r<5;r++)for(let c=0;c<4;c++)SLOTS.push([-6.8-c*.85,9.6-r*.85]);
+const KIND={hot:['crate-error','#e5484d'],fresh:['crate-warning','#f2b441'],other:['crate-info','#5b8bd0']};
+let ALL=[],Q=[];
+function age(ms){const m=Math.max(0,Date.now()-ms)/60000;return m<90?Math.round(m)+' min':m<2880?Math.round(m/60)+' hours':Math.round(m/1440)+' days';}
+/* list: [{id,title,kind (hot|fresh|other),tag,events,users,first (ms),url,born}]; the only way issues get onto the page */
+function setIssues(list,note,emptyText){
+  ALL=list.slice().sort(function(a,b){return a.first-b.first;});
+  Q=ALL.slice(0,SLOTS.length).map(function(it,i){
+    const art=(KIND[it.kind]||KIND.other)[0];
+    const k=.62+.07*Math.min(3,Math.log(1+it.events)/Math.LN10),m=SPR[art]||[-12,-22,24,28,0],c=P(SLOTS[i][0],SLOTS[i][1],0);
+    return {issue:it,art:art,cx:SLOTS[i][0],cy:SLOTS[i][1],k:k,oldest:i===0,born:it.born||0,box:[c[0]+m[0]*k,c[1]+m[1]*k,m[2]*k,m[3]*k]};
+  });
+  if(hover&&hover.issue)hover=null;
+  if(pinned&&pinned.issue){const id=pinned.issue.id;pinned=Q.filter(function(c){return c.issue.id===id;})[0]||B[0];}
+  qnote.textContent=note;qlist.textContent='';
+  ALL.forEach(function(it){
+    const li=document.createElement('li'),g=document.createElement('span'),id=document.createElement(/^https:\/\//.test(it.url||'')?'a':'b'),t=document.createElement('span'),m=document.createElement('span');
+    g.className='gem';g.style.background=(KIND[it.kind]||KIND.other)[1];
+    id.textContent=it.id;if(id.tagName==='A'){id.href=it.url;id.target='_blank';id.rel='noopener noreferrer';}
+    t.className='t';t.textContent=it.title;t.title=it.title;
+    m.className='m';m.textContent=it.tag+' · '+it.events+' events · open '+age(it.first);
+    li.appendChild(g);li.appendChild(id);li.appendChild(t);li.appendChild(m);qlist.appendChild(li);
+  });
+  if(!ALL.length&&emptyText){const li=document.createElement('li');li.style.display='block';li.textContent=emptyText;qlist.appendChild(li);}
+  refresh();
+}
+function crate(c,t){
+  const p=P(c.cx,c.cy,0),fall=c.born&&!still?Math.max(0,1-(t-c.born)/.9):0,z=fall*fall*150;  /* a newly arrived issue drops onto its slot */
+  if(!z&&(c===hover||c===pinned||c.oldest)){
+    ctx.beginPath();ctx.ellipse(p[0],p[1],15,7.5,0,0,Math.PI*2);
+    ctx.setLineDash([5,4]);ctx.lineDashOffset=-t*14;ctx.strokeStyle=c===hover?'#fff7c2':c===pinned?'#f2b441':'#ff6b6b';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.save();ctx.translate(0,-z);spr(c.art,c.cx,c.cy,c.k);ctx.restore();
+}
+function draw(ms){
+  const t=still?2:ms/1000;
+  ctx.clearRect(0,0,W,H);
+  if(!ground)buildGround();
+  ctx.drawImage(ground,0,0,W,H);
+  const pack=SPOTS.slice(0,horde());
+  pack.forEach(function(sp,i){if(!sp.front)monster(sp,i,t);});
+  const frame=items.slice();
+  AG.forEach(function(o){if(LIVE&&(o.rank>=LIM[o.kind]||(o.b&&o.b.off)))return;const s=state(o,t);if(s.vis)frame.push({key:s.x+s.y+.3,b:null,draw:function(){drawAgent(o,s,t);}});});
+  Q.forEach(function(c){frame.push({key:c.cx+c.cy,b:null,draw:function(t){crate(c,t);const w=CREW_S[c.issue.id];if(w)crewAt(c.cx+.38,c.cy+.38,w,t,c.cx);}});});
+  SHIPS.forEach(function(sh,i){const q=PADS[i];frame.push({key:q[0]+q[1]+.6,b:null,draw:function(t){ship(sh,q,t,i);}});});
+  for(let i=0;i<BACKLOG;i++)(function(x){frame.push({key:x+23.1,b:null,draw:function(){spr('crate-warning',x,23.1,.5);}});})(1+i*.75);
+  /* dead letters pile up as red crates in front of the depot: one for any, one more each time the count doubles past 50 */
+  const nd=DEAD?Math.min(12,1+Math.floor(Math.log(DEAD/50+1)/Math.LN2)):0;
+  for(let i=0;i<nd;i++)(function(x){frame.push({key:x+24.1,b:null,draw:function(){spr('crate-error',x,24.1,.7);}});})(1+i);
+  frame.sort(function(a,b){return a.key-b.key;});
+  frame.forEach(function(it){it.draw(t);if(it.b&&it.b.fire&&!it.b.off)fire(it.b,t);});
+  frontWalls();
+  OUTSIDE.forEach(function(q){spr(q[2],q[0],q[1],q[3]);});
+  pack.forEach(function(sp,i){if(sp.front)monster(sp,i,t);});
+  labels();
+  if(ALL.length>Q.length){const p=P(-6.2,5.9,0);ctx.font="700 13px "+BODY;ctx.textAlign='left';ctx.fillStyle='#ff9a4d';ctx.fillText('+'+(ALL.length-Q.length)+' more waiting',p[0]+10,p[1]);}
+  if(nd){const p=P(1+nd,24.1,0);ctx.textAlign='left';ctx.fillStyle='#ff5449';ctx.font="700 13px "+BODY;ctx.fillText(DEAD.toLocaleString()+' dead letters',p[0]+8,p[1]-6);
+    ctx.font="11px "+BODY;ctx.fillStyle='#c9d1d9';ctx.fillText((DEADQ.length>1?DEADQ.length+' queues, most in ':'in ')+DEADQ[0].name,p[0]+8,p[1]+8);}
+  SCREENS.forEach(function(sc){megascreen(sc,t);});
+  if(!still)requestAnimationFrame(draw);
+}
+function portrait(b){
+  pctx.clearRect(0,0,96,96);
+  const im=ok(b.art);if(!im)return;
+  const s=Math.min(84/im.naturalWidth,84/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
+  pctx.drawImage(im,48-w/2,48-h/2,w,h);
+}
+const ulink=document.getElementById('ulink'),qnote=document.getElementById('qnote'),qlist=document.getElementById('qlist');
+const uname=document.getElementById('uname'),uline=document.getElementById('uline'),ustate=document.getElementById('ustate'),res=document.getElementById('res');
+/* one link per alarm to its page in the CloudWatch console; the region comes from the feed */
+const ulinks=document.getElementById('ulinks');
+function consoleLinks(b){
+  const rg=LIVE&&LIVE.region;
+  if(!b.live||!/^[a-z]{2}(-[a-z]+)+-\d$/.test(rg||''))return;
+  b.live.alarms.forEach(function(a){
+    const l=document.createElement('a');l.target='_blank';l.rel='noopener noreferrer';
+    l.href='https://'+rg+'.console.aws.amazon.com/cloudwatch/home?region='+rg+'#alarmsV2:alarm/'+encodeURIComponent(a.name);
+    l.textContent=b.live.alarms.length===1?'Open in CloudWatch':'Open '+a.name+' in CloudWatch';
+    ulinks.appendChild(l);
+  });
+}
+function card(){
+  const b=hover||pinned;
+  ulink.hidden=true;ulinks.textContent='';
+  if(b.issue){
+    const it=b.issue;
+    uname.textContent=it.id+' · '+it.tag;uline.textContent=it.title;
+    ustate.textContent=it.events+' events, '+it.users+' users. Open for '+age(it.first)+(b.oldest?', the oldest in the queue.':'.')+crewText(CREW_S[it.id]);
+    if(/^https:\/\//.test(it.url||'')){ulink.href=it.url;ulink.hidden=false;}
+    portrait(b);return;
+  }
+  uname.textContent=b.name;
+  uline.textContent=AREAS[b.area].label+' ('+AREAS[b.area].sub+'). '+(b.bare?'No alarm watches this '+(b.area==='ecs'?'service':'queue'):ROUTE[b.route])+'.';
+  consoleLinks(b);
+  ustate.textContent=b.bare?bareText(b):b.live?liveText(b):b.fire?(b.big?'On fire since 8 Oct, according to the note beside it in the code.':'On fire.'):'Quiet.';
+  portrait(b);
+}
+function refresh(){
+  let burning=B.filter(function(b){return b.fire;}).length,alone=B.filter(function(b){return b.fire&&b.route==='silent';}).length,total=B.filter(function(b){return !b.spare;}).length,chips=[['#d9822b',6,'workers'],['#d9a62a',4,'trucks']];
+  if(LIVE){   /* count every alarm in the feed, including ones a full district could not show */
+    const hot=LIVE.alarms.filter(function(a){return stateAt(a)==='ALARM'&&a.route!=='scale';});
+    burning=hot.length;const stale=replayT?0:hot.filter(function(a){return Date.now()-a.since>OLD;}).length;alone=hot.filter(function(a){return a.route==='silent'&&!CREW_A[a.name];}).length;total=LIVE.alarms.length;
+    chips=[['#fdca40',LIVE.alarms.filter(function(a){return stateAt(a)==='ALARM'&&a.route==='scale';}).length,'scaling'],['#d9822b',TASKS,'tasks running'],['#d9a62a',QUEUED,'messages queued'],['#ff5449',DEAD,'dead letters'],['#8b96a1',(BARE.ecs||0)+(BARE.queue||0),'with no alarm']].concat(stale?[['#b0563f',stale,'burning over a day']]:[]).concat(Array.isArray(LIVE.crews)?[['#7fd4c1',LIVE.crews.length,'agent crews']]:[]);
+  }
+  if(WAF&&!WAF.unknown)chips=chips.concat([['#9fe8ff',WAF.blocked,'blocked at the walls']]);
+  res.textContent='';
+  [['#7fd4c1',total,'alarms'],['#ff9a4d',burning,'on fire'],['#ff499e',alone,'with nobody coming'],['#e5484d',ALL.length,'open issues']].concat(chips).forEach(function(r){
+    const li=document.createElement('li'),g=document.createElement('span'),n=document.createElement('b');
+    g.className='gem';g.style.background=r[0];n.textContent=r[1];
+    li.appendChild(g);li.appendChild(n);li.appendChild(document.createTextNode(r[2]));res.appendChild(li);
+  });
+  card();
+  if(still)draw(0);
+}
+function pick(e){
+  const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
+  for(let i=0;i<Q.length;i++){const c=Q[i].box;if(mx>=c[0]&&mx<=c[0]+c[2]&&my>=c[1]&&my<=c[1]+c[3])return Q[i];}  /* slot 0 is the front row */
+  for(let i=items.length-1;i>=0;i--){const b=items[i].b;if(b&&!b.off&&mx>=b.box[0]&&mx<=b.box[0]+b.box[2]&&my>=b.box[1]&&my<=b.box[1]+b.box[3])return b;}
+  return null;
+}
+cv.addEventListener('mousemove',function(e){const b=pick(e);if(b!==hover){hover=b;card();if(still)draw(0);}});
+cv.addEventListener('mouseleave',function(){hover=null;card();if(still)draw(0);});
+cv.addEventListener('click',function(e){const b=pick(e);if(b){if(!b.issue&&!LIVE)b.fire=!b.fire;pinned=b;refresh();}});
+document.getElementById('ignite').addEventListener('click',function(){
+  const calm=B.filter(function(b){return !b.fire&&!b.off;});
+  if(calm.length){const b=calm[Math.floor(Math.random()*calm.length)];b.fire=true;pinned=b;}
+  refresh();
+});
+document.getElementById('douse').addEventListener('click',function(){B.forEach(function(b){b.fire=false;});refresh();});
+Object.keys(SPR).concat('ground').forEach(function(n){
+  const im=new Image();
+  im.onload=function(){if(n==='ground')ground=null;card();if(still)draw(0);};
+  im.src='sprites/'+n+'.webp';IMG[n]=im;
+});
+/* ---- live feed: the viewer's own Sentry connector, with their sign-in. Without connector access the sample queue is shown instead ---- */
+const FEED=['Sentry','search_issues',{query:'is:unresolved firstSeen:-7d environment:production',sort:'new',period:'14d',limit:50}];
+const WHAT='unresolved production issues first seen in the last 7 days';
+const qask=document.getElementById('qask');
+let known=null,stamp='';
+/* payload shape read from a real search_issues answer: {issues:[{shortId,title,url,substatus,issueCategory,occurrences,usersImpacted,firstSeen}]} */
+function fromSentry(payload){
+  if(typeof payload==='string'){try{payload=JSON.parse(payload);}catch(e){return null;}}
+  if(!payload||!Array.isArray(payload.issues))return null;
+  return payload.issues.map(function(i){
+    const hot=i.substatus==='escalating'||i.substatus==='regressed',err=!i.issueCategory||i.issueCategory==='error';
+    return {id:String(i.shortId||'?'),title:String(i.title||''),url:i.url,events:+i.occurrences||0,users:+i.usersImpacted||0,first:Date.parse(i.firstSeen)||Date.now(),
+      kind:hot?'hot':err?'fresh':'other',tag:hot?String(i.substatus):err?String(i.substatus||'new'):String(i.issueCategory).replace(/_/g,' ')};
+  });
+}
+function showLive(result){
+  const list=fromSentry(result&&result.payload);
+  if(!list){qnote.textContent='Sentry answered in a form this page does not understand, so the queue was left as it was.';return;}
+  const now=performance.now()/1000;
+  if(known)list.forEach(function(it){if(!known[it.id])it.born=now;});
+  known={};list.forEach(function(it){known[it.id]=1;});
+  stamp=new Date(result.cache&&result.cache.storedAt||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  qask.hidden=true;
+  setIssues(list,'Live from Sentry: '+WHAT+'. Updated '+stamp+'.','No open issues. The pad is clear.');
+}
+function feedError(err){
+  const code=err&&err.code,last=known?' Showing the result from '+stamp+'.':'';
+  function gone(note){known=null;setIssues([],note);}   /* access was lost or refused: take the issues off the page */
+  qask.hidden=true;
+  if(code==='needs_reauth')gone('Sentry needs reconnecting. Reconnect it in claude.ai Settings, under Connectors, then reload this page.');
+  else if(code==='server_not_connected'||code==='selection_required'||code==='server_not_found')gone("Sentry isn't connected for you. Check claude.ai Settings, under Connectors, then reload this page.");
+  else if(code==='approval_required'){gone('Sentry needs your approval before this page can read issues.');qask.hidden=false;}
+  else if(code==='held_export'&&err.message)gone(String(err.message));
+  else if(code==='not_in_manifest'||code==='blocked_by_policy'||code==='not_granted'||code==='consent_required'||code==='held_export')gone('This page is not allowed to read Sentry in this view.');
+  else if(code==='user_changed')gone('');
+  else if(code==='capability_disabled'||code==='capability_removed'||code==='bad_request'||code==='transform_error')qnote.textContent='Live Sentry updates are not available in this view.'+last;
+  else if(code==='tool_error')qnote.textContent='Sentry rejected the search: '+String(err.message||'no reason given').slice(0,200)+last;
+  else qnote.textContent='Sentry did not answer.'+last+' The page keeps trying.';
+}
+const H0=3600000,NOW=Date.now();
+const SAMPLE=[
+  {id:'API-4K2',title:'QueryException: SQLSTATE[40001] deadlock detected while updating orders',kind:'hot',tag:'escalating',events:1840,users:212,first:NOW-150*H0},
+  {id:'WEB-1F9',title:"TypeError: Cannot read properties of undefined (reading 'items')",kind:'fresh',tag:'new',events:326,users:97,first:NOW-96*H0},
+  {id:'API-4M7',title:'Upstream storage timeout after 30 s on file upload',kind:'fresh',tag:'new',events:58,users:31,first:NOW-51*H0},
+  {id:'WORKER-88',title:'MaxAttemptsExceededException: export job attempted too many times',kind:'hot',tag:'regressed',events:12,users:0,first:NOW-30*H0},
+  {id:'WEB-1G3',title:'ChunkLoadError: Loading chunk 27 failed',kind:'fresh',tag:'new',events:204,users:160,first:NOW-22*H0},
+  {id:'API-4N1',title:'N+1 Query',kind:'other',tag:'db query',events:9300,users:0,first:NOW-9*H0},
+  {id:'AUTH-203',title:'Fatal: allowed memory size exhausted in session serializer',kind:'fresh',tag:'new',events:4,users:4,first:NOW-3*H0},
+  {id:'WEB-1G8',title:'Hydration failed because the server HTML did not match',kind:'fresh',tag:'new',events:17,users:12,first:NOW-1.2*H0},
+  {id:'API-4N6',title:'Slow DB Query',kind:'other',tag:'db query',events:3,users:2,first:NOW-.4*H0}
+];
+function startFeed(mcp){
+  if(!mcp){setIssues(SAMPLE,'Sample issues, not live: this view cannot reach Sentry.');return;}
+  setIssues([],'Asking Sentry for '+WHAT+'. If a permission prompt is open, answer it.');
+  mcp.watchTool(FEED[0],FEED[1],FEED[2],function(ev){if(ev.type==='data')showLive(ev.result);else feedError(ev.error);},{refetchInterval:60000});
+  qask.addEventListener('click',function(){
+    qask.disabled=true;
+    mcp.callTool(FEED[0],FEED[1],FEED[2]).then(showLive,feedError).then(function(){qask.disabled=false;});
+  });
+}
+/* ---- local feed client: a read-only MCP server on this Mac ("alarm-city"), reachable only inside the Claude desktop app ---- */
+const CITY='host:alarm-city',feednote=document.getElementById('feednote');
+const DEMO='Demo: fires start and stop on clicks, and traffic runs on fixed loops. For live AWS data, run the feed and open the page it serves, or use the page inside the Claude desktop app on the machine that runs the feed.';
+function fromFeed(payload){
+  if(typeof payload==='string'){try{payload=JSON.parse(payload);}catch(e){return null;}}
+  return payload&&typeof payload==='object'?payload:null;
+}
+/* ---- a fire that starts with nobody coming: said on the page, and as a desktop notification where the page is installed as an app ---- */
+let LONE=null,DESK=null,deskOK=false;   /* names burning with nobody told at the last snapshot (null before the first); the desktop app's API; may it notify */
+const loneBox=document.getElementById('lone'),notifyBtn=document.getElementById('notify');
+document.getElementById('loneok').addEventListener('click',function(){loneBox.hidden=true;});
+function watchLone(snap){
+  const now=snap.alarms.filter(function(a){return a.state==='ALARM'&&a.route==='silent'&&!CREW_A[a.name];}).map(function(a){return a.name;});
+  const fresh=LONE?now.filter(function(n){return LONE.indexOf(n)<0;}):[];   /* the first snapshot only sets the baseline */
+  LONE=now;
+  if(!fresh.length)return;
+  const say=hhmm(snap.at)+': '+(fresh.length===1?fresh[0]+' went into alarm':fresh.length+' alarms went into alarm ('+fresh.slice(0,3).join(', ')+(fresh.length>3?' and more':'')+')')+' and nobody is told.';
+  document.getElementById('lonetext').textContent=say;loneBox.hidden=false;
+  if(deskOK)DESK.notification.show({body:say.slice(0,300)}).catch(function(){});
+}
+/* one button for the state the desktop app is in: install it, open it, or let it notify. Asking for a permission must start from a click. */
+function deskButton(){
+  notifyBtn.hidden=true;
+  if(!DESK)return;
+  if(DESK.notification&&DESK.permissions){
+    DESK.permissions.state('notifications').then(function(s){
+      deskOK=s==='granted';
+      if(s!=='prompt'&&s!=='denied')return;
+      notifyBtn.textContent=s==='denied'?'Notifications are off: open permissions':'Turn on notifications';
+      notifyBtn.onclick=function(){(s==='denied'?DESK.permissions.manage():DESK.permissions.request(['notifications'])).then(deskButton,deskButton);};
+      notifyBtn.hidden=false;
+    },function(){});
+  }else if(DESK.install){
+    DESK.install.state().then(function(s){
+      const open=s==='installed'&&DESK.install.open;
+      if(!open&&s!=='available')return;
+      notifyBtn.textContent=open?'Open the desktop app':'Install as an app to get notifications';
+      notifyBtn.onclick=function(){DESK.install[open?'open':'request']().then(deskButton,deskButton);};
+      notifyBtn.hidden=false;
+    },function(){});
+  }
+}
+function onSnap(result){
+  const snap=fromFeed(result&&result.payload),errs=snap&&Array.isArray(snap.errors)?snap.errors.map(String):[];
+  if(!snap){feednote.textContent='The feed answered in a form this page does not understand.';return false;}
+  setWaf(snap.waf&&typeof snap.waf==='object'?snap.waf:{blocked:0,unknown:true});   /* shown even when AWS refuses the alarm read */
+  if(!Array.isArray(snap.alarms)){   /* the feed is up but AWS did not answer, most often an expired sign-in */
+    feednote.textContent=(errs.join(' ')||'The feed has no alarm data.')+(LIVE?' Showing the state from '+hhmm(LIVE.at)+'.':' The map is in demo mode until then.');
+    return false;
+  }
+  applyFeed(snap);watchLone(snap);
+  feednote.textContent='Live from AWS'+(snap.source?' ('+snap.source+')':'')+': '+snap.alarms.length+' alarms'+(snap.hidden?' ('+snap.hidden+' made by autoscaling are left out)':'')+'. Updated '+hhmm(snap.at)+'.'+(snap.historyCut?' History is cut short: there were too many state changes this week.':'')+(errs.length?' Missing: '+errs.join(' '):'');
+  return snap.alarms.some(function(a){return a.state==='ALARM'&&a.route!=='scale';});
+}
+function cityError(err){
+  const code=err&&err.code,last=LIVE?' Showing the state from '+hhmm(LIVE.at)+'.':'';
+  if(code==='server_not_connected'||code==='server_not_found'){backToDemo();setScreens(null);setWaf(null);feednote.textContent=DEMO;}
+  else if(code==='not_in_manifest'||code==='blocked_by_policy'||code==='not_granted'||code==='consent_required'||code==='approval_required'||code==='held_export'||code==='user_changed'){backToDemo();setScreens(null);feednote.textContent='This page is not allowed to use the local feed in this view, so the map is in demo mode.';}
+  else if(code==='needs_token')feednote.textContent='This feed needs its access token.'+(tok0()?' The one saved in this browser was refused.':'')+last;
+  else if(code==='tool_error')feednote.textContent='The feed reported a problem: '+String(err.message||'no reason given').slice(0,200)+last;
+  else feednote.textContent='The feed did not answer.'+last+' The page keeps trying.';
+}
+/* ---- the same feed over the web: when the feed itself serves this page (feed.py web, or its Lambda), the page reads ./snapshot with an access token ---- */
+function tok0(){try{return localStorage.getItem('feedToken')||'';}catch(e){return '';}}
+function webFeed(){
+  const form=document.getElementById('tokform');
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    try{localStorage.setItem('feedToken',document.getElementById('tok').value.trim());}catch(x){}
+    location.reload();
+  });
+  return {callTool:function(server,tool){
+    const tok=tok0();
+    return fetch(tool,{headers:tok?{Authorization:'Bearer '+tok}:{},cache:'no-store'}).then(function(r){
+      if(r.status===401){form.hidden=false;throw {code:'needs_token'};}
+      if(r.status===404)throw {code:'server_not_found'};   /* a plain web host or a file: no feed here, so the demo runs */
+      if(!r.ok)return r.text().then(function(m){throw {code:'tool_error',message:m||'HTTP '+r.status};});
+      return r.json().then(function(j){return {payload:j};},function(){throw {code:'server_not_found'};});
+    },function(){throw {code:'server_not_found'};});
+  }};
+}
+function startCity(mcp){
+  if(!mcp){feednote.textContent=DEMO;return;}
+  let busy=false,lastScreens=0;
+  function screens(){
+    lastScreens=Date.now();
+    mcp.callTool(CITY,'screens',{}).then(function(r){const d=fromFeed(r&&r.payload);if(d&&Array.isArray(d.screens))setScreens(d.screens,d.at);},function(){});
+  }
+  function tick(){
+    if(busy||(document.hidden&&!deskOK))return;   /* the installed app keeps watching in the background so it can notify */
+    busy=true;
+    mcp.callTool(CITY,'snapshot',{}).then(function(r){
+      const burning=onSnap(r);
+      /* the sites are checked every 10 minutes, and every minute while anything is on fire */
+      if(burning||Date.now()-lastScreens>600000||SCREENS.some(function(sc){return sc.data&&sc.data.up&&!sc.img;}))screens();   /* not tied to alarm data: the sites are checked even when AWS refuses */
+    },cityError).then(function(){busy=false;});
+  }
+  feednote.textContent='Asking the feed. If a permission prompt is open, answer it.';
+  tick();setInterval(tick,60000);
+  document.addEventListener('visibilitychange',tick);
+}
+feednote.textContent=DEMO;
+(function(){
+  const rp=document.getElementById('rp'),rpo=document.getElementById('rpo');
+  function move(){
+    const v=+rp.value;replayT=LIVE&&v<0?LIVE.at+v*60000:0;
+    rpo.textContent=replayT?hhmm(replayT)+', '+age(replayT)+' ago':'Now';
+    paint();refresh();
+  }
+  rp.addEventListener('input',move);
+  document.getElementById('rpnow').addEventListener('click',function(){rp.value=0;move();});
+})();
+if(window.claude&&typeof window.claude.use==='function'){
+  setIssues([],'Connecting to Sentry.');
+  window.claude.use('mcp').then(function(mcp){startFeed(mcp);startCity(mcp);},function(){startFeed(null);startCity(null);});
+  window.claude.use('desktop').then(function(d){DESK=d;deskButton();},function(){});
+}else{startFeed(null);startCity(webFeed());}
+if(still){draw(0);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){draw(0);});}
+else requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

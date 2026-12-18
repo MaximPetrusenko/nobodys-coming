@@ -1,0 +1,8 @@
+{
+  "profile": "default",
+  "region": "eu-west-1",
+  "pager_topic_hint": "opsgenie",
+  "name_prefixes": [],
+  "service_words": [],
+  "screens": {"app": "", "portal": ""}
+}
