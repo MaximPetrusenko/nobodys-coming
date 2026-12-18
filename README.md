@@ -193,3 +193,7 @@ python3 art/export_guides.py                 # shape guides from art/vector.html
 ```
 
 `art/fetch.py` downloads the model. `cut.py` also shifts the painted colours to the map's palette.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
