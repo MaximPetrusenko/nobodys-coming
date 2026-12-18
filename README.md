@@ -159,10 +159,13 @@ function URL:
 - Zip `feed/feed.py`, `index.html` and `sprites/` at one folder level. Handler `feed.handler`, any
   current Python runtime (it uses the `boto3` the runtime ships), timeout 60 seconds.
 - Give the function's role the policy from [AWS access](#aws-access).
-- Environment: `FEED_TOKEN` (20 characters or more), `FEED_PROFILE` set to empty (use the function's
-  role), `FEED_REGION`, `FEED_NAME` (shown on the page, for example `staging`), and optionally
-  `FEED_NAME_PREFIXES`, `FEED_SERVICE_WORDS` (comma-separated) and `FEED_PAGER_TOPIC_HINT`.
+- Environment: `FEED_TOKEN` (20 characters or more), `FEED_REGION`, `FEED_NAME` (shown on the page,
+  for example `staging`), and optionally `FEED_NAME_PREFIXES`, `FEED_SERVICE_WORDS` (comma-separated)
+  and `FEED_PAGER_TOPIC_HINT`. Inside a Lambda the feed uses the function's role, not a profile.
 - Leave `config.json` and `.token` out of the zip.
+- A zip of only `feed/feed.py` and `index.html` works too (both are text, which suits tools that build
+  the zip from downloaded files): set `FEED_SPRITES` to the address the `sprites/` folder is published
+  at, and the function redirects picture requests there.
 
 | Address | Answer | Open to |
 |---|---|---|

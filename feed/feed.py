@@ -20,16 +20,20 @@ CFG = {"profile": "default", "region": "eu-west-1", "aws": shutil.which("aws") o
        "pager_topic_hint": "opsgenie", "screens": {"app": "", "portal": ""},
        "gc": "/opt/homebrew/bin/gc", "city": "", "rigs": [],
        # your own naming: prefixes cut off alarm names before grouping ("acme-api-"), and words that mark an alarm as a service's
-       "name_prefixes": [], "service_words": []}
+       "name_prefixes": [], "service_words": [],
+       # web mode without the pictures beside it (a text-only Lambda zip): the address the sprites folder is published at
+       "sprites": ""}
 if (HERE / "config.json").exists():
     CFG.update(json.loads((HERE / "config.json").read_text()))
 
 
 def from_env():
-    """Settings the host passes as FEED_PROFILE, FEED_REGION, FEED_NAME, FEED_PAGER_TOPIC_HINT, FEED_CITY, FEED_NAME_PREFIXES and
-    FEED_SERVICE_WORDS win over config.json.
-    An empty FEED_PROFILE means: no profile, use the role this code runs as (a Lambda)."""
-    for k in ("profile", "region", "name", "pager_topic_hint", "city"):
+    """Settings the host passes as FEED_PROFILE, FEED_REGION, FEED_NAME, FEED_PAGER_TOPIC_HINT, FEED_CITY, FEED_SPRITES,
+    FEED_NAME_PREFIXES and FEED_SERVICE_WORDS win over config.json.
+    An empty FEED_PROFILE means: no profile, use the role this code runs as. Inside a Lambda that is the default."""
+    if os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        CFG["profile"] = ""
+    for k in ("profile", "region", "name", "pager_topic_hint", "city", "sprites"):
         if os.environ.get("FEED_" + k.upper()) is not None:
             CFG[k] = os.environ["FEED_" + k.upper()]
     for k in ("name_prefixes", "service_words"):   # lists: comma-separated
@@ -514,8 +518,12 @@ def web(method, path, auth):
         return 405, "text/plain", b"GET only"
     if path in ("/", "/index.html") and (ROOT / "index.html").exists():
         return 200, "text/html; charset=utf-8", (ROOT / "index.html").read_bytes()
-    if re.fullmatch(r"/sprites/[a-z0-9-]+\.webp", path) and (ROOT / path[1:]).exists():   # the pattern keeps the path inside sprites/
-        return 200, "image/webp", (ROOT / path[1:]).read_bytes()
+    if re.fullmatch(r"/sprites/[a-z0-9-]+\.webp", path):   # the pattern keeps the path inside sprites/
+        if (ROOT / path[1:]).exists():
+            return 200, "image/webp", (ROOT / path[1:]).read_bytes()
+        if CFG["sprites"]:   # not in this zip: send the browser to where the pictures are published
+            return 302, "text/plain", (CFG["sprites"].rstrip("/") + path[len("/sprites"):]).encode()
+        return 404, "text/plain", b"not found"
     tool = TOOLS.get(path.strip("/"))
     if not tool:
         return 404, "text/plain", b"not found"
@@ -530,8 +538,11 @@ def web(method, path, auth):
         return 500, "text/plain", str(e)[:300].encode()
 
 
-def web_headers(ctype):
-    return {"Content-Type": ctype, "Cache-Control": "max-age=86400" if ctype == "image/webp" else "no-store", "X-Content-Type-Options": "nosniff"}
+def web_headers(status, ctype, body):
+    h = {"Content-Type": ctype, "Cache-Control": "max-age=86400" if ctype == "image/webp" or status == 302 else "no-store", "X-Content-Type-Options": "nosniff"}
+    if status == 302:
+        h["Location"] = body.decode()
+    return h
 
 
 def serve_web(port):
@@ -541,7 +552,7 @@ def serve_web(port):
         def do_GET(self):
             status, ctype, body = web(self.command, self.path.split("?")[0], self.headers.get("Authorization", ""))
             self.send_response(status)
-            for k, v in web_headers(ctype).items():
+            for k, v in web_headers(status, ctype, body).items():
                 self.send_header(k, v)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -560,7 +571,7 @@ def handler(event, context):
     headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
     method = ((event.get("requestContext") or {}).get("http") or {}).get("method", "GET")
     status, ctype, body = web(method, event.get("rawPath", "/"), headers.get("authorization", ""))
-    return {"statusCode": status, "headers": web_headers(ctype), "body": base64.b64encode(body).decode(), "isBase64Encoded": True}
+    return {"statusCode": status, "headers": web_headers(status, ctype, body), "body": base64.b64encode(body).decode(), "isBase64Encoded": True}
 
 
 def selftest():
@@ -628,6 +639,12 @@ def selftest_rules():
     try:
         assert web("GET", "/nope", "")[0] == 404 and web("POST", "/snapshot", "")[0] == 405 and web("GET", "/snapshot", "")[0] == 503
         assert web("GET", "/sprites/../feed/config.json", "")[0] == 404 and web("GET", "/sprites/..%2Fx.webp", "")[0] == 404
+        kept_sprites, CFG["sprites"] = CFG["sprites"], ""
+        assert web("GET", "/sprites/no-such-picture.webp", "")[0] == 404
+        CFG["sprites"] = "https://example.org/pics/"
+        got = handler({"rawPath": "/sprites/no-such-picture.webp", "requestContext": {"http": {"method": "GET"}}}, None)
+        assert got["statusCode"] == 302 and got["headers"]["Location"] == "https://example.org/pics/no-such-picture.webp", got
+        CFG["sprites"] = kept_sprites
         os.environ["FEED_TOKEN"] = "t" * 20
         TOOLS["_t"] = (lambda: {"ok": 1}, "")
         assert web("GET", "/_t", "")[0] == 401 and web("GET", "/_t", "Bearer " + "x" * 20)[0] == 401 and web("GET", "/_t", "t" * 20)[0] == 401
