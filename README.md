@@ -71,6 +71,26 @@ Optional:
 A structure's colour is where its alarm goes when it fires: a pager, a chat channel, autoscaling only,
 or nobody.
 
+## A closer look
+
+These pictures use a made-up account ("acme") fed to the page in place of AWS.
+
+![The map with a live feed: three fires, dead letters at the depot, a deploy, both sites up](docs/live.jpg)
+
+Three alarms are firing: one has an agent crew on it, one goes to nobody, and one has been burning for
+over a day. The depot holds 92 dead letters, and the nine monsters outside stand for 380 requests the
+firewall blocked.
+
+![Close-up of the garrison and the clock quarter](docs/detail.jpg)
+
+Up close: a dropship over a service that is deploying, a crew at the fire, a dark hangar for a service
+no alarm watches, and monsters at the wall.
+
+![The card of one structure, listing its alarms](docs/card.jpg)
+
+Click a structure for its card: where its alarms go, which are firing and for how long, how often it
+fired this week, and who is working on it.
+
 ## AWS access
 
 The profile needs these read actions and nothing else:
