@@ -178,12 +178,19 @@ def place(name, ns):
 def route(a):
     """Where an alarm goes when it fires: pager, chat, scale (autoscaling only) or silent (nobody)."""
     acts = a.get("AlarmActions", []) if a.get("ActionsEnabled", True) else []
-    sns = [x for x in acts if ":sns:" in x and "scal" not in x.rsplit(":", 1)[-1].lower()]
-    if any(CFG["pager_topic_hint"].lower() in x.lower() for x in sns):
+    told = [x for x in acts if not acts_alone(x)]
+    if any(":ssm-incidents:" in x or (":sns:" in x and CFG["pager_topic_hint"].lower() in x.lower()) for x in told):
         return "pager"
-    if sns:
+    if told:   # a topic, or a function or ticket the map cannot see into: somebody or something is told
         return "chat"
     return "scale" if acts else "silent"
+
+
+def acts_alone(action):
+    """An action that changes capacity or an instance and tells nobody: a scaling policy, an EC2 action, or a topic that only feeds scaling."""
+    if ":sns:" in action:   # a word that starts with "scal" or "autoscal", so "escalation" is not a scaling topic
+        return any(w.startswith(("scal", "autoscal")) for w in parts(action.rsplit(":", 1)[-1]))
+    return ":autoscaling:" in action or ":automate:" in action
 
 
 def transition(summary):
@@ -207,6 +214,11 @@ GENERIC = {"api", "core", "ecs", "service", "production", "staging", "dev"}
 
 def words(name):
     return set(re.split(r"[^a-z0-9]+", name.lower())) - {""}
+
+
+def parts(name):
+    """The words of a name, also split where capitals mark them: "HighCPUUtilization" gives high, cpu, utilization."""
+    return words(re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "-", name))
 
 
 def mark_watched(alarms, services, queues):
@@ -605,6 +617,9 @@ def selftest_rules():
     assert route({"AlarmActions": [sns + "ops-alerts"]}) == "chat"
     assert route({"AlarmActions": [sns + "Content-RDS-Serverless-scale"]}) == "scale" and route({"AlarmActions": [sns + "x-zero-scaledown", sns + "ops-alerts"]}) == "chat"
     assert route({"AlarmActions": ["arn:aws:autoscaling:eu-west-1:1:scalingPolicy:x"]}) == "scale"
+    assert route({"AlarmActions": [sns + "prod-escalation"]}) == "chat" and route({"AlarmActions": [sns + "AppAutoScaling"]}) == "scale"
+    assert route({"AlarmActions": ["arn:aws:ssm-incidents::1:response-plan/x"]}) == "pager" and route({"AlarmActions": ["arn:aws:automate:eu-west-1:ec2:reboot"]}) == "scale"
+    assert route({"AlarmActions": ["arn:aws:autoscaling:eu-west-1:1:scalingPolicy:x", "arn:aws:lambda:eu-west-1:1:function:notify"]}) == "chat"
     assert route({"AlarmActions": []}) == "silent" and route({"AlarmActions": [sns + "x"], "ActionsEnabled": False}) == "silent"
     assert transition("Alarm updated from OK to ALARM") == ("OK", "ALARM") and transition("x") is None
     assert ms("2026-12-11T19:34:15.123000+00:00") == 1797017655123 and ms(1.5) == 1500
