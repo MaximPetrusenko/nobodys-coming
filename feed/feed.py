@@ -176,22 +176,40 @@ def place(name, ns):
     return a, (m.group(1) if m else name)
 
 
+def action_kind(arn):
+    fields = arn.split(":", 5)
+    if len(fields) != 6:
+        return "Other action"
+    service, resource = fields[2], fields[5]
+    if service == "automate" and fields[4] == "ec2":
+        return {"reboot": "Reboots EC2", "recover": "Recovers EC2", "stop": "Stops EC2",
+                "terminate": "Terminates EC2"}.get(resource, "EC2 action")
+    return {"lambda": "Invokes Lambda", "ssm": "Creates an OpsItem", "ssm-incidents": "Starts an incident",
+            "sns": "Publishes to SNS", "autoscaling": "Runs a scaling policy"}.get(service, "Other action")
+
+
+def action_labels(a):
+    if not a.get("ActionsEnabled", True):
+        return ["Actions disabled"]
+    return sorted({action_kind(arn) for arn in a.get("AlarmActions", [])})
+
+
 def route(a):
-    """Where an alarm goes when it fires: pager, chat, scale (autoscaling only) or silent (nobody)."""
+    """Keep the four panel colours. The card lists the configured actions separately."""
     acts = a.get("AlarmActions", []) if a.get("ActionsEnabled", True) else []
-    told = [x for x in acts if not acts_alone(x)]
-    if any(":ssm-incidents:" in x or (":sns:" in x and CFG["pager_topic_hint"].lower() in x.lower()) for x in told):
+    if acts and all(scaling_action(x) for x in acts):
+        return "scale"
+    other = [x for x in acts if not scaling_action(x) and ":automate:" not in x]
+    hint = CFG["pager_topic_hint"].lower()
+    if any(":ssm-incidents:" in x or (":sns:" in x and hint and hint in x.rsplit(":", 1)[-1].lower()) for x in other):
         return "pager"
-    if told:   # a topic, or a function or ticket the map cannot see into: somebody or something is told
-        return "chat"
-    return "scale" if acts else "silent"
+    return "chat" if other else "silent"
 
 
-def acts_alone(action):
-    """An action that changes capacity or an instance and tells nobody: a scaling policy, an EC2 action, or a topic that only feeds scaling."""
-    if ":sns:" in action:   # a word that starts with "scal" or "autoscal", so "escalation" is not a scaling topic
+def scaling_action(action):
+    if ":sns:" in action:
         return any(w.startswith(("scal", "autoscal")) for w in parts(action.rsplit(":", 1)[-1]))
-    return ":autoscaling:" in action or ":automate:" in action
+    return ":autoscaling:" in action
 
 
 def transition(summary):
@@ -245,6 +263,7 @@ def alarms():
             continue
         district, building = place(a["AlarmName"], namespace(a))
         out.append({"name": a["AlarmName"], "area": district, "group": building, "route": route(a), "state": a["StateValue"],
+                    "actions": action_labels(a),
                     "since": ms(a["StateUpdatedTimestamp"]), "reason": (a.get("StateReason") or "")[:160], "watch": dimension_values(a)})
     return {"alarms": sorted(out, key=lambda x: x["name"].lower()), "hidden": hidden}
 
@@ -622,7 +641,14 @@ def selftest_rules():
     assert route({"AlarmActions": [sns + "Content-RDS-Serverless-scale"]}) == "scale" and route({"AlarmActions": [sns + "x-zero-scaledown", sns + "ops-alerts"]}) == "chat"
     assert route({"AlarmActions": ["arn:aws:autoscaling:eu-west-1:1:scalingPolicy:x"]}) == "scale"
     assert route({"AlarmActions": [sns + "prod-escalation"]}) == "chat" and route({"AlarmActions": [sns + "AppAutoScaling"]}) == "scale"
-    assert route({"AlarmActions": ["arn:aws:ssm-incidents::1:response-plan/x"]}) == "pager" and route({"AlarmActions": ["arn:aws:automate:eu-west-1:ec2:reboot"]}) == "scale"
+    assert route({"AlarmActions": ["arn:aws:ssm-incidents::1:response-plan/x"]}) == "pager"
+    reboot = "arn:aws:automate:eu-west-1:ec2:reboot"
+    function = "arn:aws:lambda:eu-west-1:1:function:archive"
+    assert route({"AlarmActions": [reboot]}) == "silent"
+    assert route({"AlarmActions": [reboot, function]}) == "chat"
+    assert action_labels({"AlarmActions": [reboot, function]}) == ["Invokes Lambda", "Reboots EC2"]
+    assert action_labels({"AlarmActions": [function], "ActionsEnabled": False}) == ["Actions disabled"]
+    assert action_kind(sns + "alerts") == "Publishes to SNS"
     assert route({"AlarmActions": ["arn:aws:autoscaling:eu-west-1:1:scalingPolicy:x", "arn:aws:lambda:eu-west-1:1:function:notify"]}) == "chat"
     assert route({"AlarmActions": []}) == "silent" and route({"AlarmActions": [sns + "x"], "ActionsEnabled": False}) == "silent"
     assert transition("Alarm updated from OK to ALARM") == ("OK", "ALARM") and transition("x") is None
