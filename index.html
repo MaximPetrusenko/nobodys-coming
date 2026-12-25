@@ -763,7 +763,7 @@ function draw(ms){
   pack.forEach(function(sp,i){if(sp.front)monster(sp,i,t);});
   labels();
   if(ALL.length>Q.length){const p=P(-6.2,5.9,0);ctx.font="700 13px "+BODY;ctx.textAlign='left';ctx.fillStyle='#ff9a4d';ctx.fillText('+'+(ALL.length-Q.length)+' more waiting',p[0]+10,p[1]);}
-  if(nd){const p=P(1+nd,24.1,0);ctx.textAlign='left';ctx.fillStyle='#ff5449';ctx.font="700 13px "+BODY;ctx.fillText(DEAD.toLocaleString()+' dead letters',p[0]+8,p[1]-6);
+  if(nd){const p=P(1+nd,24.1,0);ctx.textAlign='left';ctx.fillStyle='#ff5449';ctx.font="700 13px "+BODY;ctx.fillText(queueCount(DEAD.toLocaleString())+' dead letters',p[0]+8,p[1]-6);
     ctx.font="11px "+BODY;ctx.fillStyle='#c9d1d9';ctx.fillText((DEADQ.length>1?DEADQ.length+' queues, most in ':'in ')+DEADQ[0].name,p[0]+8,p[1]+8);}
   SCREENS.forEach(function(sc){megascreen(sc,t);});
   if(!still)requestAnimationFrame(draw);
@@ -804,12 +804,17 @@ function card(){
   ustate.textContent=b.bare?bareText(b):b.live?liveText(b):b.fire?(b.big?'On fire since 8 Oct, according to the note beside it in the code.':'On fire.'):'Quiet.';
   portrait(b);
 }
+function queueCount(n){
+  if(!Array.isArray(LIVE.queues))return 'Unknown';
+  if(!LIVE.queuesSkipped)return n;
+  return LIVE.queues.length?'At least '+n:'Unknown';
+}
 function refresh(){
   let burning=B.filter(function(b){return b.fire;}).length,alone=B.filter(function(b){return b.fire&&b.route==='silent';}).length,total=B.filter(function(b){return !b.spare;}).length,chips=[['#d9822b',6,'workers'],['#d9a62a',4,'trucks']];
   if(LIVE){   /* count every alarm in the feed, including ones a full district could not show */
     const hot=LIVE.alarms.filter(function(a){return stateAt(a)==='ALARM'&&a.route!=='scale';});
     burning=hot.length;const stale=replayT?0:hot.filter(function(a){return Date.now()-a.since>OLD;}).length;alone=hot.filter(function(a){return a.route==='silent'&&!CREW_A[a.name];}).length;total=LIVE.alarms.length;
-    chips=[['#fdca40',LIVE.alarms.filter(function(a){return stateAt(a)==='ALARM'&&a.route==='scale';}).length,'scaling'],['#d9822b',TASKS,'tasks running'],['#d9a62a',QUEUED,'messages queued'],['#ff5449',DEAD,'dead letters'],['#8b96a1',(BARE.ecs||0)+(BARE.queue||0),'with no alarm']].concat(stale?[['#b0563f',stale,'burning over a day']]:[]).concat(Array.isArray(LIVE.crews)?[['#7fd4c1',LIVE.crews.length,'agent crews']]:[]);
+    chips=[['#fdca40',LIVE.alarms.filter(function(a){return stateAt(a)==='ALARM'&&a.route==='scale';}).length,'scaling'],['#d9822b',TASKS,'tasks running'],['#d9a62a',queueCount(QUEUED),'messages queued'],['#ff5449',queueCount(DEAD),'dead letters'],['#8b96a1',(BARE.ecs||0)+(BARE.queue||0),'with no alarm']].concat(stale?[['#b0563f',stale,'burning over a day']]:[]).concat(Array.isArray(LIVE.crews)?[['#7fd4c1',LIVE.crews.length,'agent crews']]:[]);
   }
   if(WAF&&!WAF.unknown)chips=chips.concat([['#9fe8ff',WAF.blocked,'blocked at the walls']]);
   res.textContent='';

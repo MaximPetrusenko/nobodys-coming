@@ -290,7 +290,18 @@ def queues():
         return {"name": name, "dead": is_dead_letter(name), "visible": int(at.get("ApproximateNumberOfMessages", 0)),
                 "inflight": int(at.get("ApproximateNumberOfMessagesNotVisible", 0))}
     with ThreadPoolExecutor(8) as ex:
-        return {"queues": sorted(ex.map(one, urls), key=lambda x: x["name"])}
+        reads = [ex.submit(one, url) for url in urls]
+        rows, failures = [], []
+        for read in reads:
+            try:
+                rows.append(read.result())
+            except FeedError as e:
+                failures.append(str(e))
+    result = {"queues": sorted(rows, key=lambda x: x["name"])}
+    if failures:
+        result["queuesSkipped"] = len(failures)
+        result["queueError"] = "%d of %d queues read. %s" % (len(rows), len(urls), failures[0])
+    return result
 
 
 def waf():
@@ -403,6 +414,8 @@ def snapshot():
                     errors.append(str(e))
             except Exception as e:  # a parsing surprise in one section must not take the others down
                 errors.append("%s: %s" % (k, str(e)[:120]))
+    if "queueError" in out:
+        errors.append(out.pop("queueError"))
     if "beads" in out:
         out["crews"] = crews(out.pop("beads"), [a["name"] for a in out.get("alarms", [])])
     if "alarms" in out:   # without the alarm list nothing can be called unwatched
@@ -628,6 +641,21 @@ def selftest_rules():
     assert transition("Alarm updated from OK to ALARM") == ("OK", "ALARM") and transition("x") is None
     assert ms("2026-12-11T19:34:15.123000+00:00") == 1797017655123 and ms(1.5) == 1500
     assert namespace({"Metrics": [{"Expression": "a/b"}, {"MetricStat": {"Metric": {"Namespace": "AWS/SQS"}}}]}) == "AWS/SQS"
+    from unittest.mock import patch
+
+    def read_queue(service, op, **params):
+        if op == "list-queues":
+            return {"QueueUrls": ["sqs/main", "sqs/denied"]}
+        if params["QueueUrl"] == "sqs/denied":
+            raise FeedError("access denied")
+        return {"Attributes": {"ApproximateNumberOfMessages": "100"}}
+
+    with patch(__name__ + ".aws", read_queue):
+        partial = queues()
+        assert partial["queuesSkipped"] == 1 and partial["queueError"] == "1 of 2 queues read. access denied"
+        assert len(partial["queues"]) == 1 and partial["queues"][0]["visible"] == 100
+    with patch(__name__ + ".aws", return_value={"QueueUrls": []}):
+        assert queues() == {"queues": []}
     assert is_dead_letter("x-dlq-job-production") and is_dead_letter("FooDeadLetterQueue") and not is_dead_letter("production-default")
     al = [{"name": "staging-login-unhealthy-hosts", "route": "chat", "watch": ["targetgroup/k/1"]}, {"name": "acme-api-staging-sqs-worker-backlog-stuck", "route": "chat", "watch": ["q-main"]},
           {"name": "q-other-depth", "route": "scale", "watch": ["q-scale-only"]}]
