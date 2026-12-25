@@ -236,8 +236,11 @@ def mark_watched(alarms, services, queues):
         s["watched"] = s["name"] in named or any(t in named for t in s["tgs"]) or any(core <= n for n in names)
 
 
+ALARM_TYPES = ["MetricAlarm", "CompositeAlarm"]
+
+
 def alarms():
-    d = aws("cloudwatch", "describe-alarms", AlarmTypes=["MetricAlarm", "CompositeAlarm"])   # asked for nothing, AWS leaves composite alarms out
+    d = aws("cloudwatch", "describe-alarms", AlarmTypes=ALARM_TYPES)
     out, hidden = [], 0
     for a in d.get("MetricAlarms", []) + d.get("CompositeAlarms", []):
         if made_by_autoscaling(a["AlarmName"]):
@@ -251,7 +254,8 @@ def alarms():
 
 def history():
     start = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    d = aws("cloudwatch", "describe-alarm-history", max_items=1500, HistoryItemType="StateUpdate", StartDate=start)
+    d = aws("cloudwatch", "describe-alarm-history", max_items=1500,
+            AlarmTypes=ALARM_TYPES, HistoryItemType="StateUpdate", StartDate=start)
     out = []
     for h in d.get("AlarmHistoryItems", []):
         tr = transition(h.get("HistorySummary"))
@@ -587,11 +591,26 @@ def handler(event, context):
     return {"statusCode": status, "headers": web_headers(status, ctype, body), "body": base64.b64encode(body).decode(), "isBase64Encoded": True}
 
 
+def selftest_history():
+    from unittest.mock import patch
+
+    items = [{"AlarmName": "combined", "AlarmType": "CompositeAlarm", "Timestamp": 2,
+              "HistorySummary": "Alarm updated from OK to ALARM"},
+             {"AlarmName": "cpu", "AlarmType": "MetricAlarm", "Timestamp": 1,
+              "HistorySummary": "Alarm updated from ALARM to OK"}]
+    with patch(__name__ + ".aws", return_value={"AlarmHistoryItems": items}) as read:
+        result = history()
+    assert read.call_args.kwargs["AlarmTypes"] == ["MetricAlarm", "CompositeAlarm"]
+    assert result["history"] == [{"name": "cpu", "t": 1000, "from": "ALARM", "to": "OK"},
+                                 {"name": "combined", "t": 2000, "from": "OK", "to": "ALARM"}]
+
+
 def selftest():
     kept_names = {k: CFG[k] for k in ("name_prefixes", "service_words")}
     CFG.update(name_prefixes=["acme-api-", "acme-", "ac-"], service_words=["gateway"])
     try:
         selftest_rules()
+        selftest_history()
     finally:
         CFG.update(kept_names)
     print("selftest ok")
