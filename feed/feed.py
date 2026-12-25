@@ -131,16 +131,17 @@ def namespace(a):
 
 def area(name, ns):
     """Which district an alarm lives in. First match wins."""
-    n = name.lower()
+    n, w = name.lower(), parts(name)   # short words count only as words: "rewards" is not rds, "chatroom" is not oom
     if "schedul" in n or ns in ("AWS/Events", "AWS/Scheduler"):
         return "sched"
     if ns == "AWS/SQS" or "queue" in n or "deadletter" in n:
         return "queue"
     if ns in ("AWS/ApplicationELB", "AWS/ELB", "AWS/CloudFront", "AWS/WAFV2"):
         return "gate"
-    if ns in ("AWS/ECS", "ECS/ContainerInsights") or any(k in n for k in ("cpu", "oom", "memory", "task", *CFG["service_words"])):
+    if ns in ("AWS/ECS", "ECS/ContainerInsights") or any(k in n for k in ("cpu", "memory", "task", *CFG["service_words"])) or any(x.startswith("oom") for x in w):
         return "ecs"
-    if ns in ("AWS/RDS", "AWS/ES", "AWS/OpenSearchService", "AWS/ElastiCache") or any(k in n for k in ("db", "elasticsearch", "rds", "valkey", "redis")):
+    if ns in ("AWS/RDS", "AWS/ES", "AWS/OpenSearchService", "AWS/ElastiCache") or any(k in n for k in ("elasticsearch", "valkey", "redis")) \
+            or any(x.startswith(("db", "rds")) or x.endswith("db") for x in w):
         return "data"
     if any(k in n for k in ("5xx", "latency", "unhealthy")):
         return "gate"
@@ -602,7 +603,10 @@ def selftest_rules():
              ("Acme_HighQueue_DeadLetter_Messages", "AWS/SQS", "queue"), ("acme-api-production-scheduler-oom", "", "sched"),
              ("acme-production-scheduled-lambda-errors-x", "AWS/Lambda", "sched"), ("Acme_api_db_high_load", "AWS/RDS", "data"),
              ("Acme_ElasticSearch_ClusterStatus_Red", "AWS/ES", "data"), ("production-api-target-5xx", "AWS/ApplicationELB", "gate"),
-             ("Log archive: x not delivering to S3", "AWS/Logs", "shop")]
+             ("Log archive: x not delivering to S3", "AWS/Logs", "shop"),
+             ("rewards-lambda-errors", "AWS/Lambda", "shop"), ("feedback-lambda-errors", "AWS/Lambda", "shop"), ("sandbox-lambda-errors", "AWS/Lambda", "shop"),
+             ("chatroom-lambda-errors", "AWS/Lambda", "shop"), ("ApiDbConnectionsHigh", "", "data"), ("prod-mongodb-lag", "", "data"), ("MyRDSInstanceStorage", "", "data"),
+             ("OOMKilled-web", "", "ecs"), ("HighCPUUtilization", "", "ecs")]
     for name, ns, want in cases:
         assert area(name, ns) == want, (name, area(name, ns), want)
     for name, ns, want in [("staging-api-target-5xx", "AWS/ApplicationELB", ("ecs", "api")), ("staging-login-admin-unhealthy-hosts", "AWS/ApplicationELB", ("ecs", "login-admin")),
