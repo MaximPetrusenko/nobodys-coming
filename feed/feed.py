@@ -20,7 +20,7 @@ CFG = {"profile": "default", "region": "eu-west-1", "aws": shutil.which("aws") o
        "pager_topic_hint": "opsgenie", "screens": {"app": "", "portal": ""},
        "gc": "/opt/homebrew/bin/gc", "city": "", "rigs": [],
        # your own naming: prefixes cut off alarm names before grouping ("acme-api-"), and words that mark an alarm as a service's
-       "name_prefixes": [], "service_words": [],
+       "name_prefixes": [], "service_words": [], "service_alarms": {},
        # web mode without the pictures beside it (a text-only Lambda zip): the address the sprites folder is published at
        "sprites": ""}
 if (HERE / "config.json").exists():
@@ -207,10 +207,7 @@ def dimension_values(a):
     dims = list(a.get("Dimensions", []))
     for m in a.get("Metrics", []):
         dims += m.get("MetricStat", {}).get("Metric", {}).get("Dimensions", [])
-    return sorted({d["Value"] for d in dims})
-
-
-GENERIC = {"api", "core", "ecs", "service", "production", "staging", "dev"}
+    return {(d["Name"], d["Value"]) for d in dims}
 
 
 def words(name):
@@ -225,15 +222,16 @@ def parts(name):
 def mark_watched(alarms, services, queues):
     """Say which services and queues no alarm watches. An alarm that only drives autoscaling tells nobody, so it does not count."""
     watching = [a for a in alarms if a["route"] != "scale"]
-    named = {v for a in watching for v in a["watch"]}
-    names = [words(a["name"]) for a in watching]
+    dimensions = {pair for a in watching for pair in a["watch"]}
+    alarm_names = {a["name"] for a in watching}
+    service_alarms = CFG.get("service_alarms", {})
     for q in queues:
-        q["watched"] = q["name"] in named
+        q["watched"] = ("QueueName", q["name"]) in dimensions
     for s in services:
-        core = (words(s["name"]) - GENERIC - {w for x in CFG["name_prefixes"] for w in words(x)}) or {"api"}
-        # shortcut: with no dimension match, a service counts as watched when one alarm's name holds all its words
-        # (workers are watched through their queue or their logs); upgrade to resource tags if names stop lining up
-        s["watched"] = s["name"] in named or any(t in named for t in s["tgs"]) or any(core <= n for n in names)
+        direct = ("ServiceName", s["name"]) in dimensions
+        target = any(("TargetGroup", t) in dimensions for t in s["tgs"])
+        indirect = any(name in alarm_names for name in service_alarms.get(s["name"], []))
+        s["watched"] = direct or target or indirect
 
 
 def alarms():
@@ -365,9 +363,10 @@ def reload_config():
     seen = f.stat().st_mtime if f.exists() else None
     if seen != _cfg_seen:
         try:
-            if seen:
-                CFG.update(json.loads(f.read_text()))
-                from_env()
+            settings = json.loads(f.read_text()) if seen else {}
+            CFG["service_alarms"] = settings.get("service_alarms", {})
+            CFG.update(settings)
+            from_env()
         except ValueError:
             return            # half-saved file: keep the old settings and look again next time
         _cfg_seen = seen
@@ -406,6 +405,9 @@ def snapshot():
     if "beads" in out:
         out["crews"] = crews(out.pop("beads"), [a["name"] for a in out.get("alarms", [])])
     if "alarms" in out:   # without the alarm list nothing can be called unwatched
+        for key in ("services", "queues"):
+            if key in out:
+                out[key] = [row.copy() for row in out[key]]
         mark_watched(out["alarms"], out.get("services", []), out.get("queues", []))
         # the cached sections are shared between calls, so the helper fields are dropped from copies
         out["alarms"] = [{k: v for k, v in a.items() if k != "watch"} for a in out["alarms"]]
@@ -588,8 +590,8 @@ def handler(event, context):
 
 
 def selftest():
-    kept_names = {k: CFG[k] for k in ("name_prefixes", "service_words")}
-    CFG.update(name_prefixes=["acme-api-", "acme-", "ac-"], service_words=["gateway"])
+    kept_names = {k: CFG[k] for k in ("name_prefixes", "service_words", "service_alarms")}
+    CFG.update(name_prefixes=["acme-api-", "acme-", "ac-"], service_words=["gateway"], service_alarms={})
     try:
         selftest_rules()
     finally:
@@ -629,12 +631,21 @@ def selftest_rules():
     assert ms("2026-12-11T19:34:15.123000+00:00") == 1797017655123 and ms(1.5) == 1500
     assert namespace({"Metrics": [{"Expression": "a/b"}, {"MetricStat": {"Metric": {"Namespace": "AWS/SQS"}}}]}) == "AWS/SQS"
     assert is_dead_letter("x-dlq-job-production") and is_dead_letter("FooDeadLetterQueue") and not is_dead_letter("production-default")
-    al = [{"name": "staging-login-unhealthy-hosts", "route": "chat", "watch": ["targetgroup/k/1"]}, {"name": "acme-api-staging-sqs-worker-backlog-stuck", "route": "chat", "watch": ["q-main"]},
-          {"name": "q-other-depth", "route": "scale", "watch": ["q-scale-only"]}]
-    sv = [{"name": "acme-login-ecs-service", "tgs": ["targetgroup/k/1"]}, {"name": "acme-api-sqs-worker-ecs-service", "tgs": []}, {"name": "acme-api-sns-worker-ecs-service", "tgs": []}]
-    qs = [{"name": "q-main"}, {"name": "q-scale-only"}, {"name": "q-none"}]
+    metric = {"Dimensions": [{"Name": "QueueName", "Value": "orders-queue"}]}
+    watch = dimension_values({"Metrics": [{"MetricStat": {"Metric": metric}}]})
+    al = [{"name": "orders-queue-depth", "route": "chat", "watch": watch},
+          {"name": "login-unhealthy", "route": "chat", "watch": {("TargetGroup", "targetgroup/k/1")}},
+          {"name": "cpu", "route": "chat", "watch": {("ServiceName", "billing")}},
+          {"name": "scale", "route": "scale", "watch": {("QueueName", "scale-only")}}]
+    sv = [{"name": "orders", "tgs": []}, {"name": "orders-queue", "tgs": []},
+          {"name": "login", "tgs": ["targetgroup/k/1"]}, {"name": "billing", "tgs": []}]
+    qs = [{"name": "orders-queue"}, {"name": "scale-only"}, {"name": "billing"}]
     mark_watched(al, sv, qs)
-    assert [x["watched"] for x in sv] == [True, True, False] and [x["watched"] for x in qs] == [True, False, False], (sv, qs)
+    assert [s["watched"] for s in sv] == [False, False, True, True], sv
+    assert [q["watched"] for q in qs] == [True, False, False], qs
+    CFG["service_alarms"] = {"orders": ["orders-queue-depth"], "orders-queue": ["scale", "missing"]}
+    mark_watched(al, sv, qs)
+    assert sv[0]["watched"] and not sv[1]["watched"], sv
     assert place("Log archive: /ecs/svc-task subscription delivery failing", "AWS/Logs") == ("shop", "Log archive: svc-task")
     assert place("Log archive: cwl-archive-scheduler-task not delivering to S3", "AWS/Firehose") == ("shop", "Log archive: scheduler-task")
     assert place("acme-staging-dead-letters-staging-dlq-mail", "AWS/SQS") == ("queue", "staging-dlq-mail")
