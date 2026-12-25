@@ -131,10 +131,18 @@ expired, the page says which `aws sso login` command to run.
 | `pager_topic_hint` | An SNS topic whose name contains this counts as paging someone (default `opsgenie`) |
 | `name_prefixes` | Prefixes your alarm names start with, for example `["acme-api-", "acme-"]`. They are cut off before alarms are grouped into structures |
 | `service_words` | Words that mark an alarm as belonging to a service, for names the rules below miss |
+| `service_alarms` | Exact ECS service names mapped to lists of alarm names for indirect monitoring, for example `{"orders-worker": ["orders-queue-depth"]}` |
 | `screens` | Two site addresses for the big screens: `{"app": "https://...", "portal": "https://..."}` |
 | `screens_for` | Per-profile site addresses, so the screens follow the environment shown |
 
 The feed re-reads the file when it changes.
+
+### Which resources count as watched
+
+The feed matches an ECS service by its `ServiceName` or a load balancer `TargetGroup`, and an SQS
+queue by its `QueueName`. Similar names alone no longer count. If you previously relied on the name
+match for workers monitored through queues or logs, add those links to `service_alarms` in
+`feed/config.json`. The named alarm must exist. Scaling-only alarms do not count.
 
 ### How alarms are sorted
 
