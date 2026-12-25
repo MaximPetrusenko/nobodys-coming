@@ -74,6 +74,7 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px;}
     <ul class="res" id="res" aria-live="polite" aria-label="Base status"></ul>
   </div>
   <div class="lone" id="lone" role="alert" hidden><span id="lonetext"></span> <button id="loneok" type="button">Dismiss</button></div>
+  <div class="lone" id="disconnected" role="alert" hidden></div>
   <div class="map">
     <canvas id="city" width="1160" height="752" role="img" aria-label="Isometric science-fiction base with six districts: garrison, clock quarter, vaults, depot, city gate and workshops. Workers, trucks and visitors move along its roads. A separate platform holds the command centre, where open Sentry issues queue as crates; the same issues are listed below the map. Two large screens in the bottom corners show whether the app and the portal are up; the same status is written under the map. A wall surrounds the base, and monsters outside it show how much web traffic the firewall blocked; that number is also written under the map."></canvas>
   </div>
@@ -598,6 +599,7 @@ function applyFeed(snap){
 }
 function backToDemo(){
   if(!LIVE)return;
+  disconnected.hidden=true;
   LIVE=null;OVER={};LIM={};CREW_A={};CREW_S={};BACKLOG=0;DEAD=0;DEADQ=[];SHIPS=[];replayT=0;
   BARE={};AG.forEach(function(o){path(o,o.pts0);});B.forEach(function(b){b.off=!!b.spare;b.cx=b.x0;b.cy=b.y0;b.k=K[b.type];b.it.key=b.cx+b.cy;b.live=null;b.bare=null;b.crew=null;b.n7=0;b.dark=b.scaling=b.alone=b.old=false;b.name=b.demo.name;b.route=b.demo.route;b.art=b.demo.art;b.big=b.demo.big;b.fire=b.big;rebox(b);});
   ['ignite','douse'].forEach(function(id){document.getElementById(id).hidden=false;});
@@ -943,6 +945,7 @@ function deskButton(){
     },function(){});
   }
 }
+const disconnected=document.getElementById('disconnected');
 function onSnap(result){
   const snap=fromFeed(result&&result.payload),errs=snap&&Array.isArray(snap.errors)?snap.errors.map(String):[];
   if(!snap){feednote.textContent='The feed answered in a form this page does not understand.';return false;}
@@ -951,13 +954,19 @@ function onSnap(result){
     feednote.textContent=(errs.join(' ')||'The feed has no alarm data.')+(LIVE?' Showing the state from '+hhmm(LIVE.at)+'.':' The map is in demo mode until then.');
     return false;
   }
+  disconnected.hidden=true;
   applyFeed(snap);watchLone(snap);
   feednote.textContent='Live from AWS'+(snap.source?' ('+snap.source+')':'')+': '+snap.alarms.length+' alarms'+(snap.hidden?' ('+snap.hidden+' made by autoscaling are left out)':'')+'. Updated '+hhmm(snap.at)+'.'+(snap.historyCut?' History is cut short: there were too many state changes this week.':'')+(errs.length?' Missing: '+errs.join(' '):'');
   return snap.alarms.some(function(a){return a.state==='ALARM'&&a.route!=='scale';});
 }
 function cityError(err){
   const code=err&&err.code,last=LIVE?' Showing the state from '+hhmm(LIVE.at)+'.':'';
-  if(code==='server_not_connected'||code==='server_not_found'){backToDemo();setScreens(null);setWaf(null);feednote.textContent=DEMO;}
+  if(code==='server_not_connected'||code==='server_not_found'){
+    if(!LIVE){feednote.textContent=DEMO;return;}
+    disconnected.textContent='Disconnected.'+last+' Retrying automatically.';
+    disconnected.hidden=false;
+    feednote.textContent='Waiting for the feed to reconnect.';
+  }
   else if(code==='not_in_manifest'||code==='blocked_by_policy'||code==='not_granted'||code==='consent_required'||code==='approval_required'||code==='held_export'||code==='user_changed'){backToDemo();setScreens(null);feednote.textContent='This page is not allowed to use the local feed in this view, so the map is in demo mode.';}
   else if(code==='needs_token')feednote.textContent='This feed needs its access token.'+(tok0()?' The one saved in this browser was refused.':'')+last;
   else if(code==='tool_error')feednote.textContent='The feed reported a problem: '+String(err.message||'no reason given').slice(0,200)+last;
