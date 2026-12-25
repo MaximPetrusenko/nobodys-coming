@@ -236,7 +236,7 @@ def mark_watched(alarms, services, queues):
 
 
 def alarms():
-    d = aws("cloudwatch", "describe-alarms")
+    d = aws("cloudwatch", "describe-alarms", AlarmTypes=["MetricAlarm", "CompositeAlarm"])   # asked for nothing, AWS leaves composite alarms out
     out, hidden = [], 0
     for a in d.get("MetricAlarms", []) + d.get("CompositeAlarms", []):
         if made_by_autoscaling(a["AlarmName"]):
