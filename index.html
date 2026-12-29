@@ -487,7 +487,16 @@ function paint(){
   B.forEach(function(b){
     if(!b.live)return;
     /* a building holds every alarm of one service or job: it burns if any of them fires, and goes dark only if none has data */
-    const st=b.live.alarms.map(stateAt),hot=b.live.alarms.filter(function(a,i){return st[i]==='ALARM'&&a.route!=='scale';});
+    const alarms=b.live.alarms,st=alarms.map(stateAt);
+    const active=alarms.filter(function(a,i){return st[i]==='ALARM';});
+    const hot=active.filter(function(a){return a.route!=='scale';});
+    const shown=active.length?active:alarms;
+    const routes=['pager','chat','silent','scale'].filter(function(r){return shown.some(function(a){return a.route===r;});});
+    b.route=routes[0]||'silent';
+    b.mixed=routes.length>1;
+    b.art=b.type+'-'+b.route;
+    rebox(b);
+    b.crew=shown.map(function(a){return CREW_A[a.name];}).find(Boolean)||null;
     b.fire=hot.length>0;b.scaling=!b.fire&&st.indexOf('ALARM')>=0;b.dark=st.every(function(s){return s==='INSUFFICIENT_DATA';});
     b.alone=b.fire&&hot.every(function(a){return a.route==='silent';});
     b.old=b.fire&&!replayT&&hot.every(function(a){return Date.now()-a.since>OLD;});
@@ -502,8 +511,13 @@ function liveText(b){
   const al=b.live.alarms,a=al[0],word={ALARM:b.scaling?'Signalling the autoscaler':'In alarm',OK:'OK',INSUFFICIENT_DATA:'No data'}[b.state]||b.state;
   const st=al.map(stateAt),bad=st.filter(function(s){return s==='ALARM';}).length;
   const say={ALARM:'in alarm',OK:'OK',INSUFFICIENT_DATA:'no data'};
-  const head=al.length===1?(replayT?word+'.':word+' for '+age(a.since)+'.'):(bad?bad+' of '+al.length+' alarms in alarm.':b.dark?'None of the '+al.length+' alarms has data.':'All '+al.length+' alarms OK.');
-  const rows=al.length===1?'':al.map(function(x,i){return '\n'+x.name+': '+(st[i]==='ALARM'&&x.route==='scale'?'signalling the autoscaler':say[st[i]]||st[i])+(replayT?'':' for '+age(x.since));}).join('');
+  const missing=st.filter(function(s){return s==='INSUFFICIENT_DATA';}).length;
+  const counts=[bad+' in alarm',(al.length-bad-missing)+' OK',missing+' with no data'];
+  const head=al.length===1?word+(replayT?'':' for '+age(a.since))+'.':counts.join(', ')+'.';
+  const rows=al.length===1?'':al.map(function(x,i){
+    const route=!bad||st[i]==='ALARM'?' · '+ROUTE[x.route]:'';
+    return '\n'+x.name+': '+(say[st[i]]||st[i])+(replayT?'':' for '+age(x.since))+route;
+  }).join('');
   return (replayT?'At '+hhmm(replayT)+': ':'')+head+(replayT?'':b.crew?crewText(b.crew):b.alone?' Nobody is coming.':'')+(b.n7?' Went into alarm '+b.n7+' time'+(b.n7>1?'s':'')+' in the last 7 days.':'')+rows;
 }
 /* snap: {at,alarms:[{name,area,group,route,state,since}],hidden,history:[{name,t,from,to}],services:[{name,running,deploying,deployedAt}],queues:[{name,visible,dead}],errors:[]} */
@@ -548,7 +562,6 @@ function applyFeed(snap){
   const n7={},by={};
   (snap.history||[]).forEach(function(h){(HIST[h.name]=HIST[h.name]||[]).push(h);if(h.to==='ALARM')n7[h.name]=(n7[h.name]||0)+1;});
   snap.alarms.forEach(function(a){const d=by[a.area]=by[a.area]||{list:[],at:{}},g='g:'+(a.group||a.name);if(!d.at[g])d.list.push(d.at[g]={name:a.group||a.name,alarms:[]});d.at[g].alarms.push(a);});
-  const URGENT=['pager','chat','silent','scale'];   /* a building takes the colour of the most urgent place any of its alarms goes */
   Object.keys(AREAS).forEach(function(k){
     if(k==='cmd')return;
     const slots=B.filter(function(b){return b.area===k;}),type=slots[0].type,list=by[k]?by[k].list:[];
@@ -571,12 +584,10 @@ function applyFeed(snap){
       if(b.off){b.fire=b.scaling=b.alone=false;return;}
       b.cx=g.cells[i][0];b.cy=g.cells[i][1];b.k=g.k;b.it.key=b.cx+b.cy;
       if(gr){
-        gr.alarms.forEach(function(a){b.crew=b.crew||CREW_A[a.name]||null;});
         b.name=gr.alarms.length>1?gr.name+' · '+gr.alarms.length+' alarms':gr.alarms[0].name;
-        b.route=URGENT.filter(function(r){return gr.alarms.some(function(a){return a.route===r;});})[0]||'silent';
-        b.art=b.type+'-'+b.route;b.n7=gr.alarms.reduce(function(c,a){return c+(n7[a.name]||0);},0);
+        b.n7=gr.alarms.reduce(function(c,a){return c+(n7[a.name]||0);},0);
       }else{b.name=x.name;b.route='silent';b.art=b.type+'-silent';b.n7=0;b.fire=b.scaling=b.alone=false;b.dark=true;b.state='OK';}
-      rebox(b);
+      if(!gr)rebox(b);
     });
   });
   items.sort(function(a,b){return a.key-b.key;});
@@ -799,7 +810,7 @@ function card(){
     portrait(b);return;
   }
   uname.textContent=b.name;
-  uline.textContent=AREAS[b.area].label+' ('+AREAS[b.area].sub+'). '+(b.bare?'No alarm watches this '+(b.area==='ecs'?'service':'queue'):ROUTE[b.route])+'.';
+  uline.textContent=AREAS[b.area].label+' ('+AREAS[b.area].sub+'). '+(b.bare?'No alarm watches this '+(b.area==='ecs'?'service':'queue'):b.live&&b.mixed?'Multiple alarm routes':ROUTE[b.route])+'.';
   consoleLinks(b);
   ustate.textContent=b.bare?bareText(b):b.live?liveText(b):b.fire?(b.big?'On fire since 8 Oct, according to the note beside it in the code.':'On fire.'):'Quiet.';
   portrait(b);
