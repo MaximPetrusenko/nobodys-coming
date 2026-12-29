@@ -68,8 +68,9 @@ Optional:
 | Dropships, workers, trucks | Deploys, running tasks, queue depth |
 | Two big screens | Whether two sites of yours answer, with a picture of each |
 
-A structure's colour is where its alarm goes when it fires: a pager, a chat channel, autoscaling only,
-or nobody.
+Panel colours group alarms by pager, other action, autoscaling only or no direct notification.
+The card lists the configured actions. A Lambda invocation or SNS publish alone cannot tell the map
+who received a message. An EC2 reboot without a notification still counts as a fire.
 
 ## A closer look
 
