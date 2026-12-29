@@ -971,12 +971,12 @@ const disconnected=document.getElementById('disconnected');
 function onSnap(result){
   const snap=fromFeed(result&&result.payload),errs=snap&&Array.isArray(snap.errors)?snap.errors.map(String):[];
   if(!snap){feednote.textContent='The feed answered in a form this page does not understand.';return false;}
+  disconnected.hidden=true;   /* the feed answered, so it is connected again, even if AWS gave it no alarms */
   setWaf(snap.waf&&typeof snap.waf==='object'?snap.waf:{blocked:0,unknown:true});   /* shown even when AWS refuses the alarm read */
   if(!Array.isArray(snap.alarms)){   /* the feed is up but AWS did not answer, most often an expired sign-in */
     feednote.textContent=(errs.join(' ')||'The feed has no alarm data.')+(LIVE?' Showing the state from '+hhmm(LIVE.at)+'.':' The map is in demo mode until then.');
     return false;
   }
-  disconnected.hidden=true;
   applyFeed(snap);watchLone(snap);
   feednote.textContent='Live from AWS'+(snap.source?' ('+snap.source+')':'')+': '+snap.alarms.length+' alarms'+(snap.hidden?' ('+snap.hidden+' made by autoscaling are left out)':'')+'. Updated '+hhmm(snap.at)+'.'+(snap.historyCut?' History is cut short: there were too many state changes this week.':'')+(errs.length?' Missing: '+errs.join(' '):'');
   return snap.alarms.some(function(a){return a.state==='ALARM'&&a.route!=='scale';});
